@@ -1,0 +1,19 @@
+Known PulsePoint Agency IDs
+
+EMS1198 - American Medical Response - Josephine County
+00140 - Grants Pass Fire Rescue
+00429 - Rural Metro Fire
+00224 - Medford Fire Department
+00174 - Jackson County Fire District #5
+00173 - Jackson County Fire District 3
+00428 - Applegate Fire
+00318 - Jackson County Fire District 1
+00334 - Jackson County Fire District 4
+00175 - Jacksonville Fire Department
+00168 - Illinois Valley Fire District
+00412 - Williams Fire Rescue
+00012 - Ashland Fire & Rescue
+00554 - Greensprings Rural Fire District
+00569 - Eugene Springfield Fire
+00259 - Newport Fire Department
+0201W - Western Lane Fire and EMS Authority
