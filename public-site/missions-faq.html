@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About mission packages — gptakserver.net</title>
+  <meta name="description" content="What the Grants Pass TAK mission packages contain, how to load them in ATAK, and how often they are updated.">
+  <link rel="canonical" href="https://gptakserver.net/missions/faq.html">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <style>
+    :root { color-scheme: dark; }
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; background: #0f1419; color: #e7ecf1; line-height: 1.5; }
+    h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+    h2 { font-size: 1.15rem; margin-top: 1.75rem; border-bottom: 1px solid #2a3540; padding-bottom: .35rem; }
+    .muted { color: #9aa7b5; }
+    a { color: #6cb6ff; }
+    .warn { background: #3d2a12; border: 1px solid #9a6700; color: #ffd18a; padding: .75rem 1rem; border-radius: 8px; margin: 1rem 0; }
+    ul { padding-left: 1.2rem; }
+    li { margin: .35rem 0; }
+    code { background: #222a33; padding: .1rem .35rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <p class="muted"><a href="/missions/">← All mission packages</a></p>
+  <h1>About these mission packages</h1>
+  <p class="muted">A short guide to the wildfire packages on this server.</p>
+
+  <div class="warn">
+    <strong>Life safety:</strong> Use Genasys, the county sheriff, and ODF for evacuation decisions.
+    These packages are situational awareness for ATAK and TAK. They can lag live conditions.
+  </div>
+
+  <h2>What is a mission package?</h2>
+  <p>A mission package is a public download for one wildfire. It collects the perimeter, the origin, evacuation polygons, satellite hotspots, and official incident maps into files ATAK can import. Each fire has its own page under <a href="/missions/">Mission packages</a>.</p>
+  <p>The list covers major wildfires within about 60 miles of Grants Pass, Oregon. A fire is included when it is at least 100 acres, or when it is a Type 1, 2, or 3 incident of at least 10 acres. Prescribed fires are not included.</p>
+
+  <h2>What is in each package?</h2>
+  <p>Every fire page has the same kinds of files:</p>
+  <ul>
+    <li><strong>ATAK priority load.</strong> A small zip of KMZ layers: the WFIGS fire perimeter, the incident origin, Oregon OEM evacuation polygons, NASA FIRMS hotspots from the last 24 hours, and the latest infrared KMZ when NIFC has published one.</li>
+    <li><strong>Official NIFC maps.</strong> A zip of the incident’s ops maps, briefing maps, incident action plans, and infrared products from <a href="https://ftp.wildfire.gov/">ftp.wildfire.gov</a>.</li>
+    <li><strong>Full package.</strong> The data tree plus those official maps.</li>
+    <li><strong>Browse.</strong> The same layers as KML, GeoJSON, and CSV, plus the official map folders and the latest briefing PDFs.</li>
+  </ul>
+  <p>A layer can be empty. That means the source feed had nothing for that fire at the last update, not that the file failed.</p>
+
+  <h2>How do I use one?</h2>
+  <ul>
+    <li>Open the fire’s page and download <strong>ATAK Priority load</strong> if you want the map layers on a phone or tablet.</li>
+    <li>In ATAK, open <strong>Import Manager</strong> and pick the zip, or pick a single KMZ from the priority list on the page.</li>
+    <li>Download <strong>Official NIFC maps</strong> or open the briefing PDFs when you want the incident’s own ops, brief, and IAP maps.</li>
+    <li>Use <a href="https://map.gptakserver.net/">CloudTAK</a> if you want the server map in a browser.</li>
+    <li>Check <a href="https://protect.genasys.com/">Genasys Protect</a>, the sheriff, and ODF before you act on an evacuation line drawn in the package.</li>
+  </ul>
+
+  <h2>How often are they updated?</h2>
+  <p>Twice a day, at <strong>6:30 and 18:30 Pacific</strong>. Each run refreshes acres, containment, the perimeter, the origin, evacuation polygons, and hotspots.</p>
+  <p>New official maps are downloaded while a fire is still open, when a fire is new, and the first time a fire’s map folder is collected. After a fire is 100% contained and those maps are already saved, later runs keep the live layers current and do not download the whole map folder again.</p>
+
+  <h2>What happens at the end of the year?</h2>
+  <p>On the first update after January 1, the finished year is compressed into one zip and published for download:</p>
+  <p><code>/missions/archives/YYYY-mission-packages.zip</code></p>
+  <p>That zip is listed on the mission packages page under <strong>Yearly archives</strong>. It is built once. The individual fire pages stay on the site, and their own downloads stay available.</p>
+  <p>A new year starts when NIFC publishes the next Oregon incident folder. Fires from that year are added here. The previous year stays listed, with its pages and its zip.</p>
+
+  <h2>Where does the data come from?</h2>
+  <ul>
+    <li>NIFC WFIGS, for the perimeter, origin, size, and containment</li>
+    <li>Oregon OEM, for evacuation polygons</li>
+    <li>NASA FIRMS VIIRS NOAA-20, for hotspots in the last 24 hours</li>
+    <li>NIFC incident maps on ftp.wildfire.gov, for ops, briefing, IAP, and infrared products</li>
+  </ul>
+
+  <p class="muted"><a href="/missions/">← All mission packages</a></p>
+</body>
+</html>

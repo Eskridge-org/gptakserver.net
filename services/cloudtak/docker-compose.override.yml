@@ -1,0 +1,58 @@
+# TAKWERX: CloudTAK container overrides — v0.9.11+v0.9.12 security hardening
+# Port hardening applied directly to compose.yaml by _patch_cloudtak_compose_ports().
+services:
+  api:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "takserver.gptakserver.net:192.168.0.100"
+      - "video.gptakserver.net:192.168.0.100"
+    environment:
+      # v10.1.3: validate the console cert (SAN carries host.docker.internal)
+      # instead of disabling TLS — verification stays ON for all other egress.
+      NODE_EXTRA_CA_CERTS: "/etc/ssl/certs/takwerx-console.crt"
+      CONSOLE_URL: "https://host.docker.internal:5001"
+    volumes:
+      - "/opt/infratak/.config/ssl/console.crt:/etc/ssl/certs/takwerx-console.crt:ro"
+
+  tiles:
+    # ops #392: CloudTAK 13.117.0's tile server loads each basemap from the API and defaults
+    # to localhost:5001, which does not exist in Docker, so every basemap tile came back 500.
+    environment:
+      API_URL: "http://api:5000"
+  events:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "takserver.gptakserver.net:192.168.0.100"
+    environment:
+      API_URL: "http://api:5000"
+  media:
+    # infra-TAK pins media-infra itself (this override wins over CloudTAK's own pin).
+    # v10.2.8 W2: v9.11.0 on BOTH architectures — multi-arch since v9.8.0 (ghcr index
+    # carries amd64 + arm64, checked 2026-10-08), so ARM's old v9.1.1 pin and its
+    # RTSP-lease playback caveat are gone. Also picks up v9.9.0's fix for HLS proxy
+    # playback dying with "403 Invalid or expired signed URL" after 10 minutes, and
+    # MediaMTX 1.20.0. Our HLS tuning (mpegts, 3x500ms) is still applied over upstream's
+    # new `hlsVariant: fmp4` by _CT_MEDIA_APPLY_SH — a deliberate divergence (June A/B).
+    # v10.2.21: now v9.12.1 (MediaMTX 1.21.2) — security update, same multi-arch index.
+    # History: v10.1.8 W5 pinned past CloudTAK's v9.1.1 (its hls route 500'd every
+    # rtsp:// lease); W5e kept ARM on v9.1.1 while ≥v9.2 was amd64-only.
+    image: ghcr.io/dfpc-coe/media-infra:v9.15.1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "takserver.gptakserver.net:192.168.0.100"
+      - "stream.gptakserver.net:192.168.0.100"
+    environment:
+      API_URL: "http://api:5000"
+      SSL_CERT_FILE: "/etc/ssl/certs/ca-certificates.crt"
+      SSL_CERT_DIR: "/etc/ssl/infratak-ca"
+      REQUESTS_CA_BUNDLE: "/etc/ssl/certs/ca-certificates.crt"
+      NODE_OPTIONS: "--use-openssl-ca"
+    volumes:
+      - "/etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro"
+      - "/etc/ssl/certs/ca-certificates.crt:/etc/ssl/infratak-ca/ca-certificates.crt:ro"
+  postgis:
+    # ops #110: infra-TAK pins postgis itself — CloudTAK's 17-3.4-alpine tag is frozen at
+    # PostgreSQL 17.0. Same PG major; PostGIS extensions are updated after the swap.
+    image: postgis/postgis:17-3.7-alpine
+    environment:
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-REDACTED}"

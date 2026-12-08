@@ -1,0 +1,8 @@
+# infra-TAK: allow containers to reach host Postfix for email
+services:
+  server:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  worker:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

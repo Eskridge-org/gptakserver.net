@@ -1,0 +1,31 @@
+# robots.txt for https://gptakserver.net
+# Grants Pass TAK Server
+
+User-agent: *
+Allow: /
+Allow: /sitemap.xml
+
+# Block sensitive paths
+Disallow: /admin/
+Disallow: /administrator/
+Disallow: /api/
+Disallow: /private/
+Disallow: /secure/
+Disallow: /data/
+Disallow: /feeds/
+Disallow: /map/
+Disallow: /maps/
+Disallow: /cot/
+Disallow: /websocket/
+Disallow: /ws/
+Disallow: /internal/
+Disallow: /backup/
+Disallow: /logs/
+Disallow: /config/
+Disallow: /tmp/
+Disallow: /temp/
+
+Disallow: /*.json$
+Disallow: /*?*
+
+Sitemap: https://gptakserver.net/sitemap.xml

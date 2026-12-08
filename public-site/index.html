@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grants Pass TAK Server | Rogue Valley Situational Awareness</title>
+    <meta name="description" content="The Grants Pass TAK Server is a situational awareness tool for individuals and families in the Grants Pass area. See what is happening around you and decide how to keep your family safe.">
+    <link rel="canonical" href="https://gptakserver.net/">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <meta name="robots" content="index,follow">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://gptakserver.net/">
+    <meta property="og:title" content="Grants Pass TAK Server">
+    <meta property="og:description" content="The Grants Pass TAK Server is a situational awareness tool for individuals and families in the Grants Pass area. See what is happening around you and decide how to keep your family safe.">
+    <style>
+        :root { --primary: #1e40af; }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: system-ui, sans-serif;
+            line-height: 1.6;
+            color: #1f2937;
+            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+        
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 { font-size: 2.75rem; font-weight: 700; margin-bottom: 0.25rem; letter-spacing: -1px; }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.5rem 1.25rem 0;
+        }
+        .tagline { font-size: 1.35rem; opacity: 0.95; font-weight: 400; }
+        
+        .awareness-banner {
+            background: linear-gradient(90deg, #1e40af, #3b82f6);
+            color: white;
+            border-radius: 20px;
+            padding: 2.25rem 2rem;
+            margin-bottom: 3.5rem;
+            text-align: center;
+        }
+        
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.75rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 2.25rem 2rem;
+            box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease;
+            text-align: center;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card:hover { transform: translateY(-4px); }
+
+        .card-icon {
+            font-size: 2.75rem;
+            margin-bottom: 1.25rem;
+            display: block;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #1e40af;
+            color: white;
+            font-weight: 600;
+            padding: 14px 32px;
+            border-radius: 9999px;
+            text-decoration: none;
+            font-size: 1.1rem;
+            margin-top: auto;
+        }
+        
+        .btn:hover { background: #1e3a8a; transform: scale(1.05); }
+        
+        .btn-secondary { background: transparent; color: #1e40af; border: 2px solid #1e40af; }
+        .btn-secondary:hover { background: #1e40af; color: white; }
+        
+        footer {
+            background: #0f172a;
+            color: #cbd5e1;
+            text-align: center;
+            padding: 2.5rem 1rem;
+            margin-top: 5rem;
+        }
+        
+        .footer-links {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .footer-links a { color: #cbd5e1; text-decoration: none; }
+        .footer-links a:hover { color: white; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Grants Pass TAK Server</h1>
+        <p class="tagline">Secure • Simple • TAK Access</p>
+    </header>
+
+    <main>
+        <div class="awareness-banner">
+            <h2>Situational awareness for Grants Pass</h2>
+            <p>The Grants Pass TAK Server is a situational awareness tool for individuals and families in the Grants Pass area. It helps you see a broader picture of what’s happening around you—fires, flooding, emergency services, and other activity—so you can make better, more informed decisions for your safety and your family’s safety.</p>
+            <p style="margin-top: 0.9rem;">This is a community tool, not an official emergency service. We just help you see what’s going on around you.</p>
+        </div>
+
+        <div class="quick-links">
+            <div class="card">
+                <span class="card-icon">📋</span>
+                <h3>Enrollment Form</h3>
+                <p>Get started with the Grants Pass TAK Server. Submit your enrollment / request access in under 2 minutes.</p>
+                <a href="https://takportal.gptakserver.net/request-access" class="btn">Open Enrollment Form</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">📱</span>
+                <h3>Getting Started</h3>
+                <p>How to join after you send the form: set your password, get a QR code, and connect your phone.</p>
+                <a href="/getting-started/" class="btn btn-secondary">How to Join</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">👁️</span>
+                <h3>What You Can See</h3>
+                <p>Fires, evacuation areas, weather, other people on the map, chat, and radio when cell service is gone.</p>
+                <a href="/services/" class="btn btn-secondary">See the List</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">✉️</span>
+                <h3>Contact Admin</h3>
+                <p>Questions about the server, enrollment, or support?<br>
+                Reach out directly to the admin.<br>
+                <strong>We’re also looking for IT sysops and volunteers to help keep the server healthy and running smoothly.</strong></p>
+                <a href="mailto:devin@eskridge.org" class="btn">Email Admin</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">☁️</span>
+                <h3>CloudTAK</h3>
+                <p>Access the CloudTAK web interface for maps, data, and operations.</p>
+                <a href="https://map.gptakserver.net/" class="btn btn-secondary">Open CloudTAK</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">🗺️</span>
+                <h3>Mission Packages</h3>
+                <p>Public ATAK / TAK mission packages for wildfires within 60 miles of Grants Pass. New years are added when NIFC publishes them, and older years stay listed.</p>
+                <a href="/missions/" class="btn btn-secondary">Browse Missions</a>
+            </div>
+
+            <div class="card">
+                <span class="card-icon">📻</span>
+                <h3>Off-grid radio</h3>
+                <p>The UV-PRO plugin puts your ATAK map and chat on a radio when cell service is gone. Licensed amateurs use 146.550 MHz for data and 147.450 MHz for voice. Mumble covers voice on the internet. GMRS and MURS are not used.</p>
+                <a href="/uv-pro/" class="btn btn-secondary">Read the UV-PRO guide</a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Grants Pass TAK Server. All rights reserved.</p>
+        <div class="footer-links">
+            <a href="https://takportal.gptakserver.net/request-access">Enrollment Form</a>
+            <a href="/getting-started/">Getting Started</a>
+            <a href="/services/">What You Can See</a>
+            <a href="mailto:devin@eskridge.org">Admin</a>
+            <a href="https://map.gptakserver.net/">CloudTAK</a>
+            <a href="/missions/">Missions</a>
+            <a href="/uv-pro/">UV-PRO</a>
+            <a href="/credits.html">Credits &amp; Developers</a>
+        </div>
+        <p style="margin-top: 1.5rem; font-size: 0.9rem; opacity: 0.7;">Hosted with Caddy • Secure by design</p>
+    </footer>
+</body>
+</html>

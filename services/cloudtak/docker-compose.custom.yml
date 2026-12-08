@@ -1,0 +1,39 @@
+# ~/CloudTAK/docker-compose.custom.yml is YOURS. infra-TAK created it once and never writes it
+# again. Every CloudTAK action in infra-TAK (Deploy, Update, plugin install/rebuild, Start, Stop,
+# Restart, console restart) loads it after CloudTAK's docker-compose.yml and infra-TAK's
+# docker-compose.override.yml, so what you add here is applied last and survives all of them.
+# A plain `docker compose ...` in ~/CloudTAK loads it too (COMPOSE_FILE in .env).
+#
+# Do not edit those two files instead: infra-TAK regenerates docker-compose.override.yml on
+# every console start, and CloudTAK Update resets docker-compose.yml.
+#
+# Add your own services, or settings for CloudTAK's (api, events, tiles, media, postgis, store).
+# CloudTAK's containers reach yours by service name (e.g. http://print:5010).
+#
+# Browser access: infra-TAK's Caddy runs on the host, not in Docker, so it cannot resolve a
+# container name. Publish the port on loopback only, e.g. "127.0.0.1:5010:5010" (never on
+# 0.0.0.0), and route to it from a Caddy include such as
+#   /etc/caddy/sites.d/<CloudTAK map host>/print.caddy:
+#     @print path /print-api /print-api/*
+#     handle @print {
+#         reverse_proxy 127.0.0.1:5010
+#     }
+# then click Reload on the Caddy page.
+#
+# Example: replace the `services: {}` line below with
+#
+# services:
+#   print:
+#     build: ./cloudtak-plugin-print/service
+#     restart: unless-stopped
+#     env_file: .env
+#     environment:
+#       - API_INTERNAL_URL=http://api:5000
+#       - TILES_INTERNAL_URL=http://tiles:5002
+#     ports:
+#       - "127.0.0.1:5010:5010"
+#   events:
+#     environment:
+#       - GDAL_PDF_BANDS=4
+
+services: {}

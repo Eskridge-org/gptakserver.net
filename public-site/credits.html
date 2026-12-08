@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credits &amp; Developers | Grants Pass TAK Server</title>
+    <meta name="description" content="Credits for the Grants Pass TAK Server: the TAK apps, CloudTAK, TAK Portal, and the public fire data sources behind the mission packages.">
+    <link rel="canonical" href="https://gptakserver.net/credits.html">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <meta name="robots" content="index,follow">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap');
+
+        :root { --primary: #1e40af; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            line-height: 1.6;
+            color: #1f2937;
+            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.5px; }
+
+        main {
+            max-width: 760px;
+            margin: 2.5rem auto 0;
+            padding: 0 1.5rem 2rem;
+        }
+
+        section {
+            background: white;
+            border-radius: 16px;
+            padding: 1.75rem 1.75rem 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.1);
+        }
+
+        h2 { font-size: 1.25rem; color: #1e40af; margin-bottom: 0.6rem; }
+        p, li { color: #334155; }
+        ul { padding-left: 1.2rem; }
+        li { margin: 0.35rem 0; }
+        a { color: #1e40af; }
+
+        footer {
+            background: #0f172a;
+            color: #cbd5e1;
+            text-align: center;
+            padding: 2.5rem 1rem;
+            margin-top: 3rem;
+        }
+
+        .footer-links {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a { color: #cbd5e1; text-decoration: none; }
+        .footer-links a:hover { color: white; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Credits &amp; Developers</h1>
+    </header>
+
+    <main>
+        <section>
+            <h2>Operation</h2>
+            <p>Grants Pass TAK Server is a community situational-awareness host for Grants Pass and the Rogue Valley. It is operated by <a href="mailto:devin@eskridge.org">Devin Eskridge</a>. IT sysops and volunteers who can help keep the server healthy are welcome.</p>
+        </section>
+
+        <section>
+            <h2>TAK apps and server</h2>
+            <ul>
+                <li><a href="https://tak.gov/">TAK Server</a> — live situational awareness, missions, and WebTAK. This host runs TAK Server 5.7.</li>
+                <li><a href="https://tak.gov/products/atak">ATAK</a> — Android client</li>
+                <li><a href="https://github.com/atakmaps/TAK-UV-PRO">UV-PRO</a> — ATAK plugin that bridges a BTECH UV-PRO or a MeshCore radio. <a href="/uv-pro/">Field guide</a></li>
+                <li><a href="https://tak.gov/products/wintak">WinTAK</a> — Windows client</li>
+                <li><a href="https://tak.gov/products/itak">iTAK</a> — iPhone and iPad client</li>
+                <li><a href="https://github.com/dfpc-coe/CloudTAK">CloudTAK</a> — browser map at <a href="https://map.gptakserver.net/">map.gptakserver.net</a></li>
+                <li><a href="https://github.com/dfpc-coe/media-infra">CloudTAK Media Infra</a> — video and media for CloudTAK</li>
+                <li><a href="https://github.com/AdventureSeeker423/TAK-Portal">TAK Portal</a> — enrollment, certificates, and account management</li>
+                <li><a href="https://www.mumble.info/">Mumble</a> — voice at mumble.gptakserver.net</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Sign-in, web, and the host</h2>
+            <ul>
+                <li><a href="https://goauthentik.io/">Authentik</a> — sign-in, groups, and LDAP for TAK Server</li>
+                <li><a href="https://caddyserver.com/">Caddy</a> — HTTPS and reverse proxy</li>
+                <li><a href="https://letsencrypt.org/">Let’s Encrypt</a> — certificates for the public sites</li>
+                <li><a href="https://www.dynu.com/">Dynu</a> — DNS for gptakserver.net</li>
+                <li><a href="https://www.docker.com/">Docker</a> — CloudTAK, TAK Portal, Authentik, and Mumble</li>
+                <li><a href="https://ubuntu.com/">Ubuntu</a> — the server operating system</li>
+                <li><a href="https://openjdk.org/">OpenJDK 17</a> — runtime for TAK Server</li>
+                <li><a href="https://nodejs.org/">Node.js</a> — runtime for TAK Portal</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Data stores</h2>
+            <ul>
+                <li><a href="https://www.postgresql.org/">PostgreSQL</a> — TAK Server, Authentik, and TAK Portal databases</li>
+                <li><a href="https://postgis.net/">PostGIS</a> — map and location data for CloudTAK</li>
+                <li><a href="https://min.io/">MinIO</a> — object storage for CloudTAK</li>
+                <li><a href="https://redis.io/">Redis</a> — cache for Authentik</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Mission package data</h2>
+            <p>The public <a href="/missions/">mission packages</a> are built from these feeds. The products remain the work of the agencies that publish them. See <a href="/missions/faq.html">how the packages are updated</a>.</p>
+            <ul>
+                <li><a href="https://data-nifc.opendata.arcgis.com/">NIFC WFIGS</a> — fire perimeters, origins, size, and containment</li>
+                <li><a href="https://ftp.wildfire.gov/">ftp.wildfire.gov</a> — official incident maps, IAPs, and infrared</li>
+                <li><a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> — VIIRS hotspots</li>
+                <li><a href="https://www.oregon.gov/oem/">Oregon OEM</a> — public fire evacuation areas</li>
+                <li><a href="https://protect.genasys.com/">Genasys Protect</a> — official evacuation zones. This site does not replace it.</li>
+                <li><a href="https://www.nifc.gov/">NIFC</a> — National Interagency Fire Center</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Grants Pass TAK Server. All rights reserved.</p>
+        <div class="footer-links">
+            <a href="/">Home</a>
+            <a href="/getting-started/">Getting Started</a>
+            <a href="/services/">What You Can See</a>
+            <a href="/missions/">Missions</a>
+            <a href="/missions/faq.html">Package guide</a>
+            <a href="https://takportal.gptakserver.net/request-access">Enrollment Form</a>
+            <a href="mailto:devin@eskridge.org">Admin</a>
+        </div>
+    </footer>
+</body>
+</html>

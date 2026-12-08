@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UV-PRO in ATAK | Grants Pass TAK Server</title>
+    <meta name="description" content="How to use the UV-PRO ATAK plugin on this server: 146.550 for data, 147.450 for voice, and MeshCore if you are not licensed.">
+    <link rel="canonical" href="https://gptakserver.net/uv-pro/">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <meta name="robots" content="index,follow">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap');
+
+        :root { --primary: #1e40af; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            line-height: 1.6;
+            color: #1f2937;
+            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.5px; }
+        .tagline { margin-top: 0.4rem; font-size: 1.05rem; opacity: 0.95; }
+
+        main {
+            max-width: 760px;
+            margin: 2.5rem auto 0;
+            padding: 0 1.5rem 2rem;
+        }
+
+        section {
+            background: white;
+            border-radius: 16px;
+            padding: 1.75rem 1.75rem 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.1);
+        }
+
+        h2 { font-size: 1.25rem; color: #1e40af; margin-bottom: 0.6rem; }
+        h3 { font-size: 1.05rem; margin: 1.1rem 0 0.35rem; }
+        p, li { color: #334155; }
+        ul, ol { padding-left: 1.2rem; }
+        li { margin: 0.35rem 0; }
+        a { color: #1e40af; }
+
+        .note {
+            background: #eff6ff;
+            border-left: 4px solid #1e40af;
+            padding: 0.9rem 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        footer {
+            background: #0f172a;
+            color: #cbd5e1;
+            text-align: center;
+            padding: 2.5rem 1rem;
+            margin-top: 3rem;
+        }
+
+        .footer-links {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a { color: #cbd5e1; text-decoration: none; }
+        .footer-links a:hover { color: white; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>UV-PRO in ATAK</h1>
+        <p class="tagline">Map and chat over a radio when the cell network is gone</p>
+    </header>
+
+    <main>
+        <section>
+            <h2>What this is</h2>
+            <p><a href="https://github.com/atakmaps/TAK-UV-PRO">UV-PRO</a> is a free ATAK plugin for Android. It connects the map on your phone to a radio over Bluetooth, so people running it can share positions, chat, and map points with no cell service.</p>
+            <p>One plugin talks to two kinds of radios:</p>
+            <ul>
+                <li>An FM radio with a built-in KISS TNC. The phone sends the data. The radio puts it on the air.</li>
+                <li>A MeshCore companion. That is a low-power data mesh, separate from GMRS, MURS, and amateur radio.</li>
+            </ul>
+            <p>This server's catalog has UV-PRO 2.0.19 for ATAK-CIV 5.6.0 (<code>com.uvpro.plugin</code>). The plugin does not carry voice. Voice is the radio's push-to-talk, or Mumble when the phone has data.</p>
+        </section>
+
+        <section>
+            <h2>Radios that work</h2>
+            <h3>BTECH (BaoFeng Tech)</h3>
+            <ul>
+                <li>UV-PRO handheld</li>
+                <li>GMRS-PRO handheld</li>
+                <li>UV-50 series mobiles with the KISS TNC, including the UV-50X and UV-50PRO</li>
+            </ul>
+            <h3>VGC Vero</h3>
+            <ul>
+                <li>VR-N76 handheld. Same radio as the BTECH UV-PRO, sold under the Vero name.</li>
+                <li>VR-N7500 mobile. 50 watt dual-band radio with the KISS TNC.</li>
+                <li>VR-N7600 mobile. 50 watt dual-band radio with the KISS TNC.</li>
+            </ul>
+            <h3>Radioddity</h3>
+            <ul>
+                <li>DB50-B mobile. 50 watt dual-band radio with the KISS TNC.</li>
+            </ul>
+            <p>On this server the FM radios use 146.550 and 147.450. To use these frequencies, you need an amateur radio license. You can read more about the license at the <a href="https://www.arrl.org/getting-licensed">ARRL</a>, and more about amateur radio testing at <a href="https://hamradioprep.com/">Ham Radio Prep</a>. For upcoming test sessions, visit the <a href="https://www.soarc.org/">Southern Oregon Amateur Radio Club</a>.</p>
+            <div class="note">
+                <p><strong>FM channel file.</strong> Download <a href="ATAK_DATA.csv">ATAK_DATA.csv</a> and import it in the HT app as its own channel group. ATAK-D is 146.550. ATAK-V is 147.450. This file was made for the VR-N7600. It may work on the other FM radios in this list. Those have not been tested.</p>
+            </div>
+            <p>A GMRS-PRO can pair with the plugin. While that radio is locked to GMRS, it cannot transmit on these frequencies, but it can receive and decode them.</p>
+            <h3>MeshCore</h3>
+            <p>We use devices flashed with <a href="https://meshcore.io/">MeshCore</a>. The channel is <strong>#GPTAKServer</strong>.</p>
+        </section>
+
+        <section>
+            <h2>When to use it</h2>
+            <p>The TAK server is the normal map when phones have internet. Use UV-PRO when people are in radio range and that connection is gone.</p>
+            <ul>
+                <li>Positions, GeoChat, markers, and routes go over the radio.</li>
+                <li>A fire perimeter, a search, a convoy, or a neighborhood check when the group is close enough for radio.</li>
+                <li>When everyone still has data, stay on the TAK server and Mumble.</li>
+            </ul>
+            <p>The bridge between radio and server stays off until you turn it on. Server-to-radio relay sends each person at most once every 10 minutes, and it skips people who have not moved. A long-press in the radio panel stops transmitting and leaves receive on.</p>
+        </section>
+
+        <section>
+            <h2>How to use it</h2>
+            <ol>
+                <li>Use ATAK-CIV 5.6.0. Enrolled phones load <strong>UV-PRO 2.0.19</strong> from <code>https://takserver.gptakserver.net:8443/update</code>. The project is on <a href="https://github.com/atakmaps/TAK-UV-PRO/releases">GitHub</a>.</li>
+                <li>Licensed amateurs use <strong>146.550 MHz</strong> for data and <strong>147.450 MHz</strong> for voice. Everyone else uses MeshCore. Details are below.</li>
+                <li>Pair the radio in Android Bluetooth, then open ATAK → Menu → Tools → UV-PRO, or the radio icon at the lower right. Green means connected.</li>
+                <li>On an FM radio, turn KISS on in the radio menu before the radio will pass data. The BTECH programmer app will not connect while KISS is on. MeshCore does not use KISS.</li>
+                <li>Set data to <strong>146.550 MHz simplex</strong> and voice to <strong>147.450 MHz simplex</strong>. No offset, no CTCSS or DCS. Dual watch lets you hear voice while data uses the other channel.</li>
+                <li>Position starts on a 10-minute beacon. Smart beaconing sends sooner while you move. Change it under Settings → Tool Preferences → UV-PRO.</li>
+                <li>Chat from GeoChat. A message to one person can get a delivery checkmark. A message to All Chat Rooms does not.</li>
+                <li>Use Send Ping to see who is on the radio. Send a point or route to a radio contact the same way you send it to someone on the server.</li>
+                <li>Leave the shared passphrase off. MeshCore on this server uses <strong>#GPTAKServer</strong>, not that passphrase.</li>
+            </ol>
+        </section>
+
+        <section>
+            <h2>Voice, data, and the internet</h2>
+            <p>Licensed amateurs use two 2-meter FM simplex channels, about 900 kHz apart. No offset and no tone.</p>
+            <ul>
+                <li><strong>146.550 MHz is data.</strong> Positions, chat, and map points. The plugin sends this as standard 1200-baud AX.25 packet (AFSK). Any basic KISS TNC can decode those frames.</li>
+                <li><strong>147.450 MHz is voice.</strong> The radio's own push-to-talk. The plugin does not carry that audio.</li>
+            </ul>
+            <p>You can reach the group three ways.</p>
+            <ul>
+                <li><strong>Radio voice</strong> on 147.450. Any FM radio works. On a UV-PRO, put 147.450 on the other channel and turn dual watch on.</li>
+                <li><strong>Mumble</strong> when the phone has cell or Wi-Fi. The plugin is <a href="https://play.google.com/store/apps/details?id=com.atakmap.android.gbr.vx.plugin">ATAK Vx on Google Play</a>. It uses <code>mumble.gptakserver.net</code> port <strong>64738</strong>, channel <strong>Scorpion Main</strong>. Vx does not key the radio.</li>
+                <li><strong>Map and text.</strong> With internet, use this TAK server. With no internet, the plugin carries them on 146.550. The bridge between the two stays off until you turn it on.</li>
+            </ul>
+            <p>Both radio channels need an amateur radio license. Packets have to carry your FCC call sign, not a tactical ATAK name. The plugin labels its frames <code>OPENRL</code>. Leave the shared passphrase off.</p>
+            <div class="note">
+                <p>This plugin is not compatible with FCC rules for data on GMRS or MURS. Do not put it on those frequencies.</p>
+            </div>
+        </section>
+
+        <section>
+            <h2>MeshCore on this server</h2>
+            <p>A MeshCore device needs companion firmware <a href="https://github.com/meshcore-dev/MeshCore/releases/tag/companion-v1.17.1">1.17.1</a> or newer. That is the current release.</p>
+            <p>In the plugin, open Add Channel, choose Join a Hashtag Channel, and type:</p>
+            <p><strong>#GPTAKServer</strong></p>
+        </section>
+
+        <section>
+            <h2>Where it comes from</h2>
+            <p>The plugin is open source, MIT licensed, from <a href="https://github.com/atakmaps/TAK-UV-PRO">atakmaps/TAK-UV-PRO</a>, built on earlier work by darksteal. BTECH, VGC Vero, and Radioddity make the FM radios. MeshCore is a separate project and a separate radio. This page is the Grants Pass TAK Server's field guide for our users. The plugin authors and the radio makers did not write it.</p>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Grants Pass TAK Server. All rights reserved.</p>
+        <div class="footer-links">
+            <a href="/">Home</a>
+            <a href="/getting-started/">Getting Started</a>
+            <a href="/services/">What You Can See</a>
+            <a href="/missions/">Missions</a>
+            <a href="/credits.html">Credits &amp; Developers</a>
+            <a href="https://takportal.gptakserver.net/request-access">Enrollment Form</a>
+            <a href="mailto:devin@eskridge.org">Admin</a>
+        </div>
+    </footer>
+</body>
+</html>
