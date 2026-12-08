@@ -1,0 +1,27 @@
+# TAKWERX: TAK Portal runtime overrides — do not edit manually
+# Port hardening is applied directly to docker-compose.yml by
+# _patch_takportal_compose_ports() (compose-version-agnostic).
+services:
+  tak-portal:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "takserver.gptakserver.net:host-gateway"
+    environment:
+      NODE_OPTIONS: "--max-http-header-size=131072"
+    networks:
+      - default
+      - infratak
+  tak-portal-worker:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "takserver.gptakserver.net:host-gateway"
+    environment:
+      NODE_OPTIONS: "--max-http-header-size=131072"
+    networks:
+      - default
+      - infratak
+
+networks:
+  default: {}
+  infratak:
+    external: true

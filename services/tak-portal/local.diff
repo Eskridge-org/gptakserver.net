@@ -1,0 +1,14 @@
+$ git -C /home/takwerx/TAK-Portal diff
+diff --git a/docker-compose.yml b/docker-compose.yml
+index d4332fb2..85de9946 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -48,7 +48,7 @@ services:
+       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-REDACTED}
+       DATABASE_URL: REDACTED
+     ports:
+-      - "${WEB_UI_PORT:-3000}:${WEB_UI_PORT:-3000}"
++      - "127.0.0.1:${WEB_UI_PORT:-3000}:${WEB_UI_PORT:-3000}"
+     volumes:
+       - tak_portal_data:/usr/src/app/data
+     depends_on:
