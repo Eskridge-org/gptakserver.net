@@ -1,6 +1,6 @@
 #!/bin/bash
-# Recreate CloudTAK media on cloudtak_default. Host 18554/tcp is Home Assistant
-# go2rtc; CloudTAK RTSP moves to 28554. Video HTTPS stays caddy → 127.0.0.1:9997.
+# Recreate CloudTAK media on cloudtak_default. Host 18554/tcp is already taken;
+# CloudTAK RTSP moves to 28554. Video HTTPS stays caddy → 127.0.0.1:9997.
 set -eu
 log() { echo "$(date -u '+%Y-%m-%dT%H:%M:%SZ') bringup-media: $*"; }
 

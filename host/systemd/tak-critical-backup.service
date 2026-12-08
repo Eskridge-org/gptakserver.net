@@ -1,5 +1,5 @@
 [Unit]
-Description=Critical TAK + Nextcloud backup to /data RAID
+Description=Critical TAK backup to /data RAID
 After=local-fs.target postgresql.service docker.service
 RequiresMountsFor=/data
 

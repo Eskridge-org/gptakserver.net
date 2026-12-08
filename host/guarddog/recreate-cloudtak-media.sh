@@ -1,6 +1,6 @@
 #!/bin/bash
 # Recreate cloudtak-media-1 on cloudtak_default without host RTSP 18554
-# (127.0.0.1:18554 is held by Home Assistant go2rtc this boot).
+# (127.0.0.1:18554 is held by another process this boot).
 # Video HTTPS is caddy → 127.0.0.1:9997 (media API), not 18554.
 set -eu
 log() { echo "$(date -u '+%Y-%m-%dT%H:%M:%SZ') recreate-media: $*"; }

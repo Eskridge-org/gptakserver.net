@@ -1,6 +1,6 @@
 #!/bin/bash
-# Docker published ports skip UFW. Keep the house services that are also
-# reached through Caddy on the LAN, and drop them from the public internet.
+# Docker published ports skip UFW. Keep ports that Caddy also reaches
+# on the LAN, and drop them from the public internet.
 # Mumble (64738) stays open on purpose.
 set -u
 
@@ -22,7 +22,6 @@ iptables -A tak-lan-only -s 127.0.0.0/8 -j RETURN
 iptables -A tak-lan-only -s 172.16.0.0/12 -j RETURN
 iptables -A tak-lan-only -j DROP
 
-# Nextcloud AIO admin, Gluetun API, Jellyfin direct, Nextcloud Apache direct.
 # Caddy on 443 reaches the local ones. LAN clients still can.
 for port in 8081 9091 8096 11000; do
   while iptables -D DOCKER-USER -p tcp -m conntrack --ctstate NEW \

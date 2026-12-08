@@ -36,9 +36,6 @@ in `VERSIONS.txt`.
 - Private keys, PKCS#12 bundles, Java keystores, and TLS certificates. Issue
   new ones. Do not copy `/opt/tak/certs` into this repo.
 - Database volumes and dumps for TAK, Authentik, CloudTAK, and TAK Portal.
-- Home Assistant, Nextcloud, Jellyfin, Jellyseerr, Transmission, and the VPN
-  client. Those share the machine and are outside this backup. Their Caddy
-  blocks and the Home Assistant firewall allow were removed from the copies here.
 - The CloudTAK, TAK Portal, and infra-TAK source trees. Check out the revisions
   in `VERSIONS.txt` from their upstream remotes, then reapply the local diffs
   in this repo.

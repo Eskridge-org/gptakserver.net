@@ -1,6 +1,6 @@
 #!/bin/bash
-# Stop the TAK stack so apt can use the disk. Leaves media, Nextcloud,
-# Home Assistant, Mumble, and Transmission running.
+# Stop the TAK stack so apt can use the disk. Leaves media, Mumble,
+# and other containers running.
 # Schedules a resume in 3 hours. The resume waits if apt is still running.
 set -u
 if [ "$(id -u)" -ne 0 ]; then

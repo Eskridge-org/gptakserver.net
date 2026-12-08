@@ -360,8 +360,3 @@ gptakserver.net {
 mumble.gptakserver.net {
     respond "Grants Pass Mumble voice server — connect on port 64738" 200
 }
-
-
-# Omitted from this public copy: Home Assistant, Nextcloud, Jellyfin,
-# Jellyseerr, and the eskridge.org family site. Those services share this
-# host and are not part of the TAK stack backup.

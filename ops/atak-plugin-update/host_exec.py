@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run a command as root on the host.
 
-Docker cannot always start a new container on this box. Home Assistant is
-already running, privileged, with the host system bus mounted, so a transient
+Docker cannot always start a new container on this box. An already-running
+privileged container has the host system bus mounted, so a transient
 systemd unit started from inside that container runs as root.
 """
 
@@ -16,7 +16,7 @@ import sys
 import time
 from pathlib import Path
 
-CONTAINER = "homeassistant"
+CONTAINER = "REDACTED"
 WORKER_PATH = "/tmp/gptak-host-exec.py"
 
 
