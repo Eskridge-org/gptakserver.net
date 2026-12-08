@@ -1,0 +1,2121 @@
+.strokeWeight !== '');
+    var hasStyle = (m.strokeStyle != null && m.strokeStyle !== '');
+    var uStroke = (document.getElementById('strokeColor') || {}).value || '#FF0000';
+    var uFill = (document.getElementById('fillColor') || {}).value || '#FF0000';
+    var uAlpha = (document.getElementById('fillAlpha') || {}).value || '33';
+    var uWeight = (document.getElementById('strokeWeight') || {}).value || '3';
+    var uStyle = (document.getElementById('strokeStyle') || {}).value || 'solid';
+
+    html += '<div>';
+    html += '<label style="font-size:0.82rem">Stroke (outline)' + (hasStroke ? '' : inhTag) + '</label><div style="margin-top:0.3rem">';
+    html += buildColorPicker(ve, hasStroke ? m.strokeColor : uStroke, 'setClassStrokeColor', 'clearClassStrokeColor');
+    html += '</div></div>';
+
+    if (isPolygon) {
+      html += '<div>';
+      html += '<label style="font-size:0.82rem">Fill' + (hasFill ? '' : inhTag) + '</label><div style="margin-top:0.3rem">';
+      html += buildColorPicker(ve, hasFill ? m.fillColor : uFill, 'setClassFillColor', 'clearClassFillColor');
+      html += '</div></div>';
+
+      var curAlpha = hasAlpha ? m.fillAlpha : uAlpha;
+      html += '<div>';
+      html += '<label style="font-size:0.82rem">Fill opacity <span id="clsAlphaVal" style="color:#2ec4b6">' + curAlpha + '%</span>' + (hasAlpha ? '' : inhTag) + '</label>';
+      html += '<input type="range" min="0" max="100" value="' + curAlpha + '" style="width:100%;margin-top:0.3rem" oninput="document.getElementById(\'clsAlphaVal\').textContent=this.value+\'%\'" onchange="setClassFillAlpha(\'' + ve + '\', this.value)">';
+      html += '</div>';
+    }
+
+    var curWeight = hasWeight ? String(m.strokeWeight) : String(uWeight);
+    html += '<div>';
+    html += '<label style="font-size:0.82rem">Line thickness' + (hasWeight ? '' : inhTag) + '</label>';
+    html += '<select style="font-size:0.82rem;margin-top:0.3rem" onchange="setClassStrokeWeight(\'' + ve + '\', this.value)">';
+    [['1', '1 — Thin'], ['2', '2 — Light'], ['3', '3 — Normal'], ['5', '5 — Medium'], ['8', '8 — Heavy']].forEach(function(o) {
+      html += '<option value="' + o[0] + '"' + (curWeight === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    });
+    html += '</select></div>';
+
+    var curStyle = hasStyle ? String(m.strokeStyle) : String(uStyle);
+    html += '<div>';
+    html += '<label style="font-size:0.82rem">Line style' + (hasStyle ? '' : inhTag) + '</label>';
+    html += '<select style="font-size:0.82rem;margin-top:0.3rem" onchange="setClassStrokeStyle(\'' + ve + '\', this.value)">';
+    [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted'], ['outlined', 'Outlined']].forEach(function(o) {
+      html += '<option value="' + o[0] + '"' + (curStyle === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    });
+    html += '</select></div>';
+  }
+
+  html += '</div>';
+
+  var labelFields = m.labelFields || [];
+  var remarkFields = m.remarksFields || curRemarks;
+
+  html += '<div style="margin-top:0.8rem">';
+  html += '<label style="font-size:0.82rem">Label (callsign) — click fields to add, click again to remove. Add custom text below.</label>';
+  if (fields.length > 0) {
+    html += '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:0.4rem">';
+    fields.forEach(function(f) {
+      var isOn = labelFields.indexOf(f.name) >= 0;
+      html += '<span onclick="toggleClassLabelField(\'' + ve + '\',\'' + f.name.replace(/'/g, "\\'") + '\')" '
+        + 'class="remark-pill ' + (isOn ? 'selected' : 'available') + '" '
+        + 'style="display:inline-block;padding:3px 10px;background:' + (isOn ? '#2ec4b6' : '#1a1a4e') + ';color:' + (isOn ? '#0d0d2b' : '#ccc') + ';border-radius:14px;font-size:0.78rem;cursor:pointer;font-weight:' + (isOn ? '600' : '400') + '">'
+        + f.name + '</span>';
+    });
+    html += '</div>';
+  }
+  html += '<input type="text" value="' + (m.labelCustomText || '').replace(/"/g, '&quot;') + '" placeholder="Custom text to prepend (optional)" style="font-size:0.82rem;margin-top:0.4rem;width:100%" '
+    + 'onchange="setClassLabelCustomText(\'' + ve + '\', this.value)">';
+  if (labelFields.length > 0 || m.labelCustomText) {
+    var preview = (m.labelCustomText || '') + (m.labelCustomText && labelFields.length ? ' ' : '') + labelFields.map(function(f) { return '{' + f + '}'; }).join(' | ');
+    html += '<div style="margin-top:0.3rem;font-size:0.72rem;color:#666">Preview: <span style="color:#2ec4b6">' + preview + '</span></div>';
+  }
+  html += '</div>';
+
+  html += '<div class="field-grid" style="margin-top:0.6rem;gap:1rem">';
+  html += '<div>';
+  html += '<label style="font-size:0.82rem">ALL CAPS</label>';
+  html += '<select style="font-size:0.82rem;margin-top:0.3rem" onchange="setClassUpperCase(\'' + ve + '\', this.value === \'true\')">';
+  html += '<option value="false"' + (!m.labelUpperCase ? ' selected' : '') + '>No</option>';
+  html += '<option value="true"' + (m.labelUpperCase ? ' selected' : '') + '>Yes</option>';
+  html += '</select></div>';
+
+  html += '<div>';
+  html += '<label style="font-size:0.82rem">Show label on map</label>';
+  html += '<select style="font-size:0.82rem;margin-top:0.3rem" onchange="setClassLabelsOn(\'' + ve + '\', this.value === \'true\')">';
+  html += '<option value="true"' + (m.labelsOn ? ' selected' : '') + '>Yes</option>';
+  html += '<option value="false"' + (m.labelsOn === false || m.labelsOn == null ? ' selected' : '') + '>No</option>';
+  html += '</select></div>';
+  html += '</div>';
+
+  html += '<div style="margin-top:0.8rem">';
+  html += '<label style="font-size:0.82rem">Remarks — click fields to add, click again to remove. Add custom text below.</label>';
+  if (fields.length > 0) {
+    html += '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:0.4rem">';
+    fields.forEach(function(f) {
+      var isOn = remarkFields.indexOf(f.name) >= 0;
+      html += '<span onclick="toggleClassRemarkField(\'' + ve + '\',\'' + f.name.replace(/'/g, "\\'") + '\')" '
+        + 'class="remark-pill ' + (isOn ? 'selected' : 'available') + '" '
+        + 'style="display:inline-block;padding:3px 10px;background:' + (isOn ? '#2ec4b6' : '#1a1a4e') + ';color:' + (isOn ? '#0d0d2b' : '#ccc') + ';border-radius:14px;font-size:0.78rem;cursor:pointer;font-weight:' + (isOn ? '600' : '400') + '">'
+        + f.name + '</span>';
+    });
+    html += '</div>';
+  }
+  html += '<input type="text" value="' + (m.remarksCustomText || '').replace(/"/g, '&quot;') + '" placeholder="Custom text to append (optional)" style="font-size:0.82rem;margin-top:0.4rem;width:100%" '
+    + 'onchange="setClassRemarksCustomText(\'' + ve + '\', this.value)">';
+  if (remarkFields.length > 0 || m.remarksCustomText) {
+    var rmkPreview = remarkFields.map(function(f) { return f + ': {' + f + '}'; }).join(' | ')
+      + (m.remarksCustomText ? (remarkFields.length ? ' | ' : '') + m.remarksCustomText : '');
+    html += '<div style="margin-top:0.3rem;font-size:0.72rem;color:#666">Preview: <span style="color:#2ec4b6">' + rmkPreview + '</span></div>';
+  }
+  html += '</div>';
+
+  return html;
+}
+
+function buildRemarksPickerForClass(classVal, m) {
+  var fields = (state.layerFields && state.layerFields[classVal]) || state.fields || [];
+  var curRemarks = (m.remarksFields || []).slice();
+  var ve = classVal.replace(/'/g, "\\'");
+  if (fields.length === 0) {
+    return '<input type="text" value="' + curRemarks.join(', ') + '" placeholder="field1, field2" style="width:120px;font-size:0.72rem;padding:2px 4px" '
+      + 'onchange="setClassRemarksRaw(\'' + ve + '\', this.value)">';
+  }
+  var pills = curRemarks.map(function(f) {
+    return '<span style="display:inline-block;background:#2ec4b6;color:#0d0d2b;padding:1px 6px;border-radius:10px;font-size:0.7rem;cursor:pointer;margin:1px" '
+      + 'onclick="removeClassRemark(\'' + ve + '\',\'' + f.replace(/'/g, "\\'") + '\')" title="click to remove">' + f + ' &times;</span>';
+  }).join('');
+  var html = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:140px">' + pills
+    + '<select style="font-size:0.7rem;padding:1px 2px;background:#1a1a2e;color:#ccc;border:1px solid #333;border-radius:4px;max-width:100px" '
+    + 'onchange="addClassRemark(\'' + ve + '\', this.value); this.value=\'\';">'
+    + '<option value="">+ add</option>';
+  fields.forEach(function(f) {
+    if (curRemarks.indexOf(f.name) === -1) {
+      html += '<option value="' + f.name + '">' + f.name + '</option>';
+    }
+  });
+  html += '</select></div>';
+  return html;
+}
+
+function toggleClassEnabled(v, on) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].enabled = on; }
+function setClassCotType(v, t) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].cotType = t; }
+var ATAK_COLORS = [
+  { name: 'White',      hex: '#FFFFFF' },
+  { name: 'Yellow',     hex: '#FFFF00' },
+  { name: 'Orange',     hex: '#FF7F00' },
+  { name: 'Red',        hex: '#FF0000' },
+  { name: 'Magenta',    hex: '#FF00FF' },
+  { name: 'Maroon',     hex: '#800000' },
+  { name: 'Purple',     hex: '#800080' },
+  { name: 'Dark Blue',  hex: '#0000FF' },
+  { name: 'Cyan',       hex: '#00FFFF' },
+  { name: 'Teal',       hex: '#008080' },
+  { name: 'Green',      hex: '#00FF00' },
+  { name: 'Dark Green', hex: '#006400' },
+  { name: 'Brown',      hex: '#964B00' },
+  { name: 'Black',      hex: '#000000' }
+];
+
+function buildColorPicker(ve, curColor, setter, clearer) {
+  setter = setter || 'setClassColor';
+  clearer = clearer || 'clearClassColor';
+  var swatches = ATAK_COLORS.map(function(c) {
+    var sel = curColor && curColor.toUpperCase() === c.hex.toUpperCase();
+    var border = sel ? '2px solid #2ec4b6' : '2px solid ' + (c.hex === '#000000' ? '#555' : 'transparent');
+    return '<div onclick="' + setter + '(\'' + ve + '\', \'' + c.hex + '\')" title="' + c.name + '" style="width:16px;height:16px;background:' + c.hex + ';border:' + border + ';border-radius:3px;cursor:pointer;flex-shrink:0"></div>';
+  }).join('');
+
+  var customMatch = curColor && !ATAK_COLORS.some(function(c) { return c.hex.toUpperCase() === curColor.toUpperCase(); });
+
+  var html = '<div style="display:flex;flex-wrap:wrap;gap:2px;align-items:center;max-width:210px">'
+    + swatches
+    + '<input type="color" value="' + (curColor || '#FF0000') + '" style="width:34px;height:24px;padding:0;margin-left:3px;border:' + (customMatch ? '2px solid #2ec4b6' : '1px solid #888') + ';border-radius:4px;cursor:pointer;flex-shrink:0" title="Custom color picker — click for the full picker" oninput="' + setter + '(\'' + ve + '\', this.value)">'
+    + '<input type="text" value="' + (curColor || '') + '" placeholder="#hex" style="width:72px;font-size:0.72rem;margin-left:2px;flex-shrink:0" title="Type a custom hex color" onchange="' + setter + '(\'' + ve + '\', this.value)">'
+    + '<div onclick="' + clearer + '(\'' + ve + '\')" title="No color" style="width:16px;height:16px;border:' + (!curColor ? '2px solid #2ec4b6' : '2px solid #555') + ';border-radius:3px;cursor:pointer;flex-shrink:0;background:repeating-conic-gradient(#555 0% 25%, transparent 0% 50%) 50%/8px 8px"></div>'
+    + '</div>';
+  return html;
+}
+
+function setClassColor(v, c) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].color = c; renderClassMappings(); }
+function clearClassColor(v) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].color = ''; renderClassMappings(); }
+// Per-class shape style (polygon/polyline). Unset/'' = inherit the config's uniform style.* — the converter falls back accordingly.
+function setClassStrokeColor(v, c) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].strokeColor = c; renderClassMappings(); }
+function clearClassStrokeColor(v) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].strokeColor = ''; renderClassMappings(); }
+function setClassFillColor(v, c) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].fillColor = c; renderClassMappings(); }
+function clearClassFillColor(v) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].fillColor = ''; renderClassMappings(); }
+function setClassFillAlpha(v, a) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].fillAlpha = parseInt(a, 10); }
+function setClassStrokeWeight(v, w) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].strokeWeight = parseInt(w, 10); }
+function setClassStrokeStyle(v, s) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].strokeStyle = s; }
+function setClassLabel(v, l) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].customLabel = l.trim() || ''; }
+function setClassUpperCase(v, on) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].labelUpperCase = on; }
+function setClassLabelsOn(v, on) { if (!state.classMappings[v]) state.classMappings[v] = {}; state.classMappings[v].labelsOn = on; }
+function setClassLabelCustomText(v, t) {
+  if (!state.classMappings[v]) state.classMappings[v] = {};
+  state.classMappings[v].labelCustomText = t;
+  rebuildClassLabelTemplate(v);
+}
+function setClassRemarksCustomText(v, t) {
+  if (!state.classMappings[v]) state.classMappings[v] = {};
+  state.classMappings[v].remarksCustomText = t;
+  rebuildClassRemarksTemplate(v);
+}
+function toggleClassLabelField(v, f) {
+  if (!state.classMappings[v]) state.classMappings[v] = {};
+  if (!state.classMappings[v].labelFields) state.classMappings[v].labelFields = [];
+  var arr = state.classMappings[v].labelFields;
+  var idx = arr.indexOf(f);
+  if (idx >= 0) arr.splice(idx, 1); else arr.push(f);
+  rebuildClassLabelTemplate(v);
+  renderClassMappings();
+}
+function toggleClassRemarkField(v, f) {
+  if (!state.classMappings[v]) state.classMappings[v] = {};
+  if (!state.classMappings[v].remarksFields) state.classMappings[v].remarksFields = [];
+  var arr = state.classMappings[v].remarksFields;
+  var idx = arr.indexOf(f);
+  if (idx >= 0) arr.splice(idx, 1); else arr.push(f);
+  rebuildClassRemarksTemplate(v);
+  renderClassMappings();
+}
+function rebuildClassLabelTemplate(v) {
+  var m = state.classMappings[v] || {};
+  var parts = [];
+  if (m.labelCustomText) parts.push(m.labelCustomText);
+  if (m.labelFields && m.labelFields.length) parts.push(m.labelFields.map(function(f) { return '{' + f + '}'; }).join(' | '));
+  m.labelTemplate = parts.join(' ') || '';
+}
+function rebuildClassRemarksTemplate(v) {
+  var m = state.classMappings[v] || {};
+  var parts = [];
+  if (m.remarksFields && m.remarksFields.length) parts.push(m.remarksFields.map(function(f) { return f + ': {' + f + '}'; }).join(' | '));
+  if (m.remarksCustomText) parts.push(m.remarksCustomText);
+  m.remarksTemplate = parts.join(' | ') || '';
+}
+function addClassRemark(v, f) {
+  if (!f) return;
+  if (!state.classMappings[v]) state.classMappings[v] = {};
+  if (!state.classMappings[v].remarksFields) state.classMappings[v].remarksFields = [];
+  if (state.classMappings[v].remarksFields.indexOf(f) === -1) state.classMappings[v].remarksFields.push(f);
+  renderClassMappings();
+}
+function removeClassRemark(v, f) {
+  if (!state.classMappings[v] || !state.classMappings[v].remarksFields) return;
+  var idx = state.classMappings[v].remarksFields.indexOf(f);
+  if (idx >= 0) state.classMappings[v].remarksFields.splice(idx, 1);
+  renderClassMappings();
+}
+function setClassRemarksRaw(v, raw) {
+  if (!state.classMappings[v]) state.classMappings[v] = {};
+  state.classMappings[v].remarksFields = raw.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+}
+
+/** ArcGIS uses bare ids; KML field pickers use kml_ prefix (same state.idFields / uniformLabelFields / remarksFields). */
+function fieldUiId(base) {
+  return _sourceType === 'kml' ? 'kml_' + base : base;
+}
+function idPillId(name) {
+  return (_sourceType === 'kml' ? 'kml_idpill-' : 'idpill-') + name;
+}
+function remarkPillId(name) {
+  return (_sourceType === 'kml' ? 'kml_rpill-' : 'rpill-') + name;
+}
+
+function computeUniformLabelTemplate() {
+  var parts = [];
+  var el = document.getElementById(fieldUiId('uniformLabelCustomText'));
+  var txt = el ? String(el.value || '').trim() : '';
+  if (txt) parts.push(txt);
+  var fields = state.uniformLabelFields || [];
+  if (fields.length) parts.push(fields.map(function(f) { return '{' + f + '}'; }).join(' | '));
+  return parts.join(' ');
+}
+
+function refreshUniformLabelPreview() {
+  var el = document.getElementById(fieldUiId('uniformLabelPreview'));
+  if (!el) return;
+  var t = computeUniformLabelTemplate().trim();
+  el.textContent = t || '(none — callsign falls back to feature UID)';
+}
+
+function renderUniformLabelUI() {
+  var container = document.getElementById(fieldUiId('uniformLabelPills'));
+  if (!container) return;
+  var fields = state.fields || [];
+  var selected = state.uniformLabelFields || [];
+  if (fields.length === 0) {
+    container.innerHTML = '<span style="color:#64748b;font-size:0.8rem">'
+      + (_sourceType === 'kml' ? 'Click Fetch in step 1 first.' : 'Load layer fields in Step 2 first.') + '</span>';
+    refreshUniformLabelPreview();
+    return;
+  }
+  var html = '';
+  fields.forEach(function(f) {
+    var isOn = selected.indexOf(f.name) >= 0;
+    var esc = f.name.replace(/'/g, "\\'");
+    html += '<span onclick="toggleUniformLabelField(\'' + esc + '\')" class="remark-pill ' + (isOn ? 'selected' : 'available') + '" '
+      + 'style="display:inline-block;padding:3px 10px;margin:2px;background:' + (isOn ? '#2ec4b6' : '#1a1a4e') + ';color:' + (isOn ? '#0d0d2b' : '#ccc') + ';border-radius:14px;font-size:0.78rem;cursor:pointer;font-weight:' + (isOn ? '600' : '400') + '">'
+      + f.name + '</span>';
+  });
+  container.innerHTML = html;
+  refreshUniformLabelPreview();
+}
+
+function toggleUniformLabelField(name) {
+  if (!state.uniformLabelFields) state.uniformLabelFields = [];
+  var arr = state.uniformLabelFields;
+  var idx = arr.indexOf(name);
+  if (idx >= 0) arr.splice(idx, 1); else arr.push(name);
+  renderUniformLabelUI();
+}
+
+function applyUniformLabelStyleFromObject(sc) {
+  if (!sc) return;
+  state.uniformLabelFields = [];
+  if (sc.labelFields && sc.labelFields.length) {
+    state.uniformLabelFields = sc.labelFields.slice();
+  } else if (sc.labelField) {
+    state.uniformLabelFields = [sc.labelField];
+  }
+  var customEl = document.getElementById(fieldUiId('uniformLabelCustomText'));
+  if (customEl) {
+    if (sc.labelCustomText != null && String(sc.labelCustomText).length) {
+      customEl.value = sc.labelCustomText;
+    } else if (sc.customLabel != null && String(sc.customLabel).length) {
+      customEl.value = sc.customLabel;
+    } else {
+      customEl.value = '';
+    }
+  }
+  renderUniformLabelUI();
+}
+
+function exportTemplate() {
+  var cfg = getCurrentConfigData();
+  if (!cfg) return;
+  var tmpl = {
+    _templateVersion: 1,
+    mapping: cfg.mapping,
+    filter: cfg.filter,
+    style: cfg.style,
+    classField: cfg.classField || null,
+    classes: cfg.classes || null,
+    remarksTemplate: cfg.remarksTemplate,
+    remarksFields: cfg.remarksFields,
+    ttlValue: cfg.ttlValue,
+    ttlUnit: cfg.ttlUnit,
+    uidPrefix: cfg.uidPrefix,
+    dataSyncEnabled: cfg.dataSyncEnabled,
+    takDestinationLabel: (document.getElementById('arcgisTakDestinationLabel').value || '').trim() || undefined
+  };
+  var blob = new Blob([JSON.stringify(tmpl, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (cfg.configName || 'template').replace(/[^a-zA-Z0-9_-]/g, '_') + '-template.json';
+  a.click();
+}
+
+function importTemplate(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var tmpl = JSON.parse(e.target.result);
+      if (tmpl.mapping) {
+        var tmplIds = (tmpl.mapping.idFields && tmpl.mapping.idFields.length)
+          ? tmpl.mapping.idFields.slice()
+          : (tmpl.mapping.idField ? [tmpl.mapping.idField] : []);
+        if (tmplIds.length) {
+          state.idFields = [];
+          var avail2 = document.getElementById('idFieldsAvailable');
+          if (avail2) avail2.querySelectorAll('.remark-pill.used').forEach(function(p) { p.classList.remove('used'); });
+          tmplIds.forEach(function(f) { addIdField(f); });
+        }
+        if (tmpl.mapping.timeField) document.getElementById('timeField').value = tmpl.mapping.timeField;
+        if (tmpl.mapping.timeFieldEpochMs != null) document.getElementById('timeFieldEpochMs').checked = !!tmpl.mapping.timeFieldEpochMs;
+        if (tmpl.mapping.dedupField) document.getElementById('dedupField').value = tmpl.mapping.dedupField;
+        if (tmpl.mapping.entityIdField) document.getElementById('entityIdField').value = tmpl.mapping.entityIdField;
+      }
+      if (tmpl.style) {
+        if (tmpl.style.strokeColor) { document.getElementById('strokeColor').value = tmpl.style.strokeColor; document.getElementById('strokeColorPick').value = tmpl.style.strokeColor; updSwatch('swStroke', tmpl.style.strokeColor); }
+        if (tmpl.style.fillColor) { document.getElementById('fillColor').value = tmpl.style.fillColor; document.getElementById('fillColorPick').value = tmpl.style.fillColor; updSwatch('swFill', tmpl.style.fillColor); }
+        if (tmpl.style.fillAlpha != null) { document.getElementById('fillAlpha').value = tmpl.style.fillAlpha; document.getElementById('fillAlphaVal').textContent = tmpl.style.fillAlpha + '%'; }
+        if (tmpl.style.strokeWeight) document.getElementById('strokeWeight').value = String(tmpl.style.strokeWeight);
+        if (tmpl.style.strokeStyle) document.getElementById('strokeStyle').value = tmpl.style.strokeStyle;
+        if (tmpl.style.closed != null) document.getElementById('closedShape').value = String(tmpl.style.closed);
+        if (tmpl.style.labelsOn != null) document.getElementById('labelsOn').value = String(tmpl.style.labelsOn);
+        applyUniformLabelStyleFromObject(tmpl.style);
+        if (tmpl.style.labelUpperCase != null) document.getElementById('labelUpperCase').value = String(tmpl.style.labelUpperCase);
+      }
+      if (tmpl.classField) {
+        document.getElementById('classField').value = tmpl.classField;
+        state.classField = tmpl.classField;
+      }
+      if (tmpl.classes) { state.classMappings = tmpl.classes; renderClassMappings(); }
+      if (tmpl.ttlValue != null) document.getElementById('ttlValue').value = tmpl.ttlValue;
+      if (tmpl.ttlUnit) document.getElementById('ttlUnit').value = tmpl.ttlUnit;
+      if (tmpl.uidPrefix) document.getElementById('uidPrefix').value = tmpl.uidPrefix;
+      if (tmpl.takDestinationLabel != null) document.getElementById('arcgisTakDestinationLabel').value = String(tmpl.takDestinationLabel);
+      if (tmpl.remarksFields) { state.remarksFields = tmpl.remarksFields; renderRemarks(); updateRemarksPreview(); }
+      alert('Template imported. Verify field mappings match this service, then Save.');
+    } catch(ex) { alert('Invalid template file: ' + ex.message); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function updSwatch(id, v) {
+  document.getElementById(id).style.background = v;
+}
+
+// Only assign to <input type="color"> when the value is a valid #rrggbb,
+// avoiding noisy "does not conform to the required format" warnings as the
+// user is mid-typing a hex color.
+function syncColorPick(pickId, v) {
+  if (typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v)) {
+    var el = document.getElementById(pickId);
+    if (el) el.value = v;
+  }
+}
+
+function toggleDataSync() {
+  var on = document.getElementById('dataSyncEnabled').checked;
+  document.getElementById('dataSyncFields').style.display = on ? '' : 'none';
+  document.getElementById('streamFields').style.display = on ? 'none' : '';
+  document.getElementById('arcgisStreamPortField').style.display = on ? 'none' : '';
+  document.getElementById('arcgisTakDestinationLabelField').style.display = on ? 'none' : '';
+  document.getElementById('strictModeBlock').style.display = on ? '' : 'none';
+}
+
+function updateCertPreview() {
+  var u = (document.getElementById('streamCertUser').value || '').trim();
+  var el = document.getElementById('certPreview');
+  if (u) {
+    el.textContent = 'cert: /certs/' + u + '.pem  key: /certs/' + u + '.key';
+    el.style.color = '#2ec4b6';
+  } else {
+    el.textContent = '';
+  }
+}
+
+function enable(n) {
+  document.getElementById('step' + n).classList.remove('disabled');
+}
+
+function status(id, msg, ok) {
+  document.getElementById(id).innerHTML =
+    '<div class="status ' + (ok ? 'ok' : 'error') + '">' + msg + '</div>';
+}
+
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (loading) {
+    btn.disabled = true;
+    btn._orig = btn.innerHTML;
+    btn.innerHTML += '<span class="spinner"></span>';
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = btn._orig || btn.innerHTML.replace(/<span.*<\/span>/, '');
+  }
+}
+
+/* ── Step 1: Fetch service ── */
+async function fetchService() {
+  const raw = document.getElementById('serviceUrl').value.trim();
+  if (!raw) return;
+  state.serviceUrl = raw.replace(/\/+$/, '');
+  setLoading('btnFetch', true);
+
+  try {
+    const res = await fetch('/arcgis-tak/arcgis/service', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: state.serviceUrl })
+    });
+    const data = await res.json();
+    if (data.error) { status('svcStatus', 'Error: ' + data.error, false); return; }
+
+    state.layers = data.layers || [];
+    var cbDiv = document.getElementById('layerCheckboxes');
+    cbDiv.innerHTML = '';
+    state.layers.forEach(function(l) {
+      var gt = l.geometryType ? l.geometryType.replace('esriGeometry', '') : 'Table';
+      var lbl = document.createElement('label');
+      lbl.style.cssText = 'display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.5rem;cursor:pointer;border-bottom:1px solid #1a1a4e;font-size:0.85rem';
+      lbl.innerHTML = '<input type="checkbox" value="' + l.id + '" class="layerCb" onchange="onLayerCheck()"> '
+        + '<span style="color:#2ec4b6;min-width:28px">' + l.id + '</span> '
+        + '<span>' + l.name + '</span> '
+        + '<span class="badge badge-geom" style="font-size:0.7rem">' + gt + '</span>';
+      cbDiv.appendChild(lbl);
+    });
+    document.getElementById('btnLoadLayers').disabled = false;
+
+    status('svcStatus', 'Found ' + state.layers.length + ' layer(s) — check the ones you want', true);
+    enable(2);
+  } catch (e) {
+    status('svcStatus', 'Fetch failed: ' + e.message, false);
+  } finally {
+    setLoading('btnFetch', false);
+  }
+}
+
+/* ── KML: sample table (same markup/classes as ArcGIS sample features) ── */
+function kmlEscHtml(v, maxLen) {
+  if (v == null) return '';
+  var s = String(v);
+  if (maxLen > 0 && s.length > maxLen) s = s.substring(0, maxLen) + '\u2026';
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderKmlSampleTable(columnKeys, rows) {
+  var el = document.getElementById('kmlSampleData');
+  if (!el) return;
+  if (!columnKeys || !columnKeys.length || !rows || !rows.length) {
+    el.innerHTML = '';
+    return;
+  }
+  var html = '<div class="sample-wrap"><table class="sample-table"><tr>';
+  columnKeys.forEach(function(k) {
+    html += '<th>' + kmlEscHtml(k, 0) + '</th>';
+  });
+  html += '</tr>';
+  rows.forEach(function(row) {
+    html += '<tr>';
+    columnKeys.forEach(function(k) {
+      var v = row[k];
+      html += '<td>' + kmlEscHtml(v, 50) + '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</table></div>';
+  el.innerHTML =
+    '<label style="margin-top:1rem;display:block">Sample placemark attributes (' + rows.length + ' row' + (rows.length === 1 ? '' : 's') + ')</label>' + html;
+}
+
+function clearKmlSampleTable() {
+  var el = document.getElementById('kmlSampleData');
+  if (el) el.innerHTML = '';
+}
+
+/* ── KML: discover fields (ArcGIS-style Fetch) ── */
+async function fetchKmlFields(opts) {
+  var noAutoSelect = opts && opts.noAutoSelect;
+  var raw = (document.getElementById('kmlNetworkLinkUrl').value || '').trim();
+  if (!raw) {
+    if (!noAutoSelect) status('kmlFetchStatus', 'Enter a KML or network link URL first', false);
+    return null;
+  }
+  if (_sourceType !== 'kml') pickSourceType('kml');
+  clearKmlSampleTable();
+  setLoading('btnKmlFetch', true);
+  try {
+    var res = await fetch('/arcgis-tak/kml/fetch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: raw })
+    });
+    var data = await res.json();
+    if (data.error) {
+      status('kmlFetchStatus', 'Error: ' + data.error, false);
+      return null;
+    }
+    var keys = data.keys || [];
+    if (keys.length === 0) {
+      status('kmlFetchStatus', 'No attributes found — check URL, or ensure placemarks include geometry', false);
+      clearKmlSampleTable();
+      state.fields = [];
+      populateIdFieldsPicker();
+      populateRemarksPicker();
+      renderUniformLabelUI();
+      return data;
+    }
+    var sampleRows = (data.samples && data.samples.length) ? data.samples : (data.sample && Object.keys(data.sample).length ? [data.sample] : []);
+    renderKmlSampleTable(keys, sampleRows);
+    state.fields = keys.map(function(k) { return { name: k, type: 'kml' }; });
+    // Populate time field and dedup selects
+    var tfSel = document.getElementById('kmlTimeField');
+    var ddSel = document.getElementById('kmlDedupField');
+    var esSel = document.getElementById('kmlEntityIdField');
+    tfSel.innerHTML = '<option value="">(none — no time filter)</option>';
+    ddSel.innerHTML = '<option value="">(none — keep all features)</option>';
+    esSel.innerHTML = '<option value="">(none — UID from row ID fields)</option>';
+    keys.forEach(function(k) {
+      var o1 = document.createElement('option'); o1.value = k; o1.textContent = k; tfSel.appendChild(o1);
+      var o2 = document.createElement('option'); o2.value = k; o2.textContent = k; ddSel.appendChild(o2);
+      var o3 = document.createElement('option'); o3.value = k; o3.textContent = k; esSel.appendChild(o3);
+    });
+    populateIdFieldsPicker();
+    state.idFields = [];
+    populateRemarksPicker();
+    state.uniformLabelFields = [];
+    renderUniformLabelUI();
+    if (!noAutoSelect) {
+      // Auto-suggest time field for common patterns (only on fresh fetch by user)
+      var timeGuess = keys.find(function(k) { return /^(time|date|timestamp|datetime|created|updated|start_time)$/i.test(k); });
+      if (timeGuess) tfSel.value = timeGuess;
+    }
+    var extra = (data.placemarksWithGeometry != null)
+      ? (' — sampled ' + data.placemarksWithGeometry + ' feature(s) with geometry')
+      : '';
+    status('kmlFetchStatus', keys.length + ' attribute key(s) discovered' + extra, true);
+    return data;
+  } catch (e) {
+    clearKmlSampleTable();
+    status('kmlFetchStatus', 'Fetch failed: ' + e.message, false);
+    return null;
+  } finally {
+    setLoading('btnKmlFetch', false);
+  }
+}
+
+/* ── Step 2: layer checkbox helpers ── */
+function onLayerCheck() {
+  var cbs = document.querySelectorAll('.layerCb:checked');
+  document.getElementById('btnLoadLayers').disabled = cbs.length === 0;
+}
+
+async function fetchSelectedLayers() {
+  var cbs = document.querySelectorAll('.layerCb:checked');
+  if (!cbs.length) return;
+  var ids = [];
+  cbs.forEach(function(cb) { ids.push(cb.value); });
+
+  state.selectedLayers = ids.map(function(id) {
+    var l = state.layers.find(function(x) { return String(x.id) === String(id); });
+    return { layerId: Number(id), layerName: l ? l.name : String(id), geometryType: l ? l.geometryType : '' };
+  });
+
+  var primaryId = ids[0];
+  state.selectedLayer = primaryId;
+  setLoading('btnLoadLayers', true);
+
+  try {
+    var results = await Promise.all([
+      fetch('/arcgis-tak/arcgis/layer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: state.serviceUrl, layerId: primaryId })
+      }),
+      fetch('/arcgis-tak/arcgis/sample', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: state.serviceUrl, layerId: primaryId })
+      })
+    ]);
+
+    var layerData  = await results[0].json();
+    var sampleData = await results[1].json();
+    if (layerData.error) { status('layerStatus', 'Error: ' + layerData.error, false); return; }
+
+    state.fields         = layerData.fields || [];
+    state.geometryType   = layerData.geometryType || 'unknown';
+    state.layerName      = layerData.name || '';
+    state.domains        = layerData.domains || {};
+    state.sampleFeatures = (sampleData.features || []).slice(0, 50);
+    // Decode coded-value domains for display so the preview matches ArcGIS Online (and the runtime engine, which decodes too).
+    state.sampleFeatures.forEach(function(ft) { decodeAttrs(ft.attributes); });
+
+    state.layerFields = {};
+    state.layerFields[state.layerName] = state.fields;
+    if (state.selectedLayers.length > 1) {
+      var otherIds = ids.slice(1);
+      var fieldFetches = otherIds.map(function(lid) {
+        return fetch('/arcgis-tak/arcgis/layer', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: state.serviceUrl, layerId: lid })
+        }).then(function(r) { return r.json(); });
+      });
+      var otherResults = await Promise.all(fieldFetches);
+      otherResults.forEach(function(ld, idx) {
+        var lyr = state.selectedLayers.find(function(x) { return String(x.layerId) === String(otherIds[idx]); });
+        if (lyr && ld.fields) state.layerFields[lyr.layerName] = ld.fields;
+        if (ld.domains) Object.keys(ld.domains).forEach(function(k) { if (!state.domains[k]) state.domains[k] = ld.domains[k]; });
+      });
+    }
+
+    var timeSel = document.getElementById('timeField');
+    timeSel.innerHTML  = '<option value="">(none &mdash; no time filter)</option>';
+
+    state.fields.forEach(function(f) {
+      var short = f.type.replace('esriFieldType', '');
+      var isDate = (f.type === 'esriFieldTypeDate');
+      timeSel.innerHTML += '<option value="' + f.name + '"' + (isDate ? ' selected' : '') + '>'
+                           + f.name + ' (' + short + ')' + (isDate ? ' << Date' : '') + '</option>';
+    });
+
+    populateIdFieldsPicker();
+
+    document.getElementById('geomBadge').textContent =
+      state.geometryType.replace('esriGeometry', '');
+
+    if (state.sampleFeatures.length) {
+      var keys = Object.keys(state.sampleFeatures[0].attributes);
+      var html = '<div class="sample-wrap"><table class="sample-table"><tr>';
+      keys.forEach(function(k) { html += '<th>' + k + '</th>'; });
+      html += '</tr>';
+      state.sampleFeatures.forEach(function(f) {
+        html += '<tr>';
+        keys.forEach(function(k) {
+          var v = f.attributes[k];
+          if (v != null && String(v).length > 50) v = String(v).substring(0, 50) + '\u2026';
+          html += '<td>' + (v != null ? v : '') + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</table></div>';
+      document.getElementById('sampleData').innerHTML =
+        '<label style="margin-top:1rem;display:block">Sample features (' + state.sampleFeatures.length + ' rows)</label>' + html;
+    }
+
+    var filterSel = document.getElementById('filterField');
+    filterSel.innerHTML = '<option value="">(none &mdash; no filter)</option>';
+    state.fields.forEach(function(f) {
+      var short = f.type.replace('esriFieldType', '');
+      filterSel.innerHTML += '<option value="' + f.name + '">' + f.name + ' (' + short + ')' + '</option>';
+    });
+    document.getElementById('distinctValues').innerHTML = '';
+    document.getElementById('filterPreview').textContent = '';
+    state.filterField = '';
+    state.distinctValues = [];
+    state.selectedValues = [];
+
+    var dedupSel = document.getElementById('dedupField');
+    dedupSel.innerHTML = '<option value="">(none &mdash; keep all features)</option>';
+    state.fields.forEach(function(f) {
+      var short = f.type.replace('esriFieldType', '');
+      dedupSel.innerHTML += '<option value="' + f.name + '">'
+        + f.name + ' (' + short + ')' + '</option>';
+    });
+
+    var entitySel = document.getElementById('entityIdField');
+    entitySel.innerHTML = '<option value="">(none &mdash; UID from row ID fields)</option>';
+    state.fields.forEach(function(f) {
+      var short = f.type.replace('esriFieldType', '');
+      entitySel.innerHTML += '<option value="' + f.name + '">'
+        + f.name + ' (' + short + ')' + '</option>';
+    });
+
+    populateRemarksPicker();
+
+    if (!state.uniformLabelFields || state.uniformLabelFields.length === 0) {
+      var defaultLf = state.fields.find(function(f) {
+        return f.name.toLowerCase() === 'mission' || f.name.toLowerCase() === 'incidentname';
+      });
+      state.uniformLabelFields = defaultLf ? [defaultLf.name] : [];
+    }
+    renderUniformLabelUI();
+
+    var uidBase = state.selectedLayers.length > 1
+      ? state.serviceUrl.split('/').pop().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-'
+      : (state.layerName || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-';
+    document.getElementById('uidPrefix').value = uidBase;
+
+    var multiLayer = state.selectedLayers.length > 1;
+    var isPoint = state.geometryType === 'esriGeometryPoint';
+
+    status('layerStatus',
+      state.selectedLayers.length + ' layer(s) selected, fields from "' + state.layerName + '", geometry: ' + state.geometryType.replace('esriGeometry', ''), true);
+
+    var classSel = document.getElementById('classField');
+    classSel.innerHTML = '<option value="">(none — uniform style)</option>';
+    if (multiLayer) {
+      classSel.innerHTML = '<option value="_layer" selected>Layer name (auto — multi-layer)</option>';
+    }
+    state.fields.forEach(function(f) {
+      var short = f.type.replace('esriFieldType', '');
+      if (f.type === 'esriFieldTypeString' || f.type === 'esriFieldTypeSmallInteger' || f.type === 'esriFieldTypeInteger') {
+        classSel.innerHTML += '<option value="' + f.name + '">' + f.name + ' (' + short + ')</option>';
+      }
+    });
+    document.getElementById('btnClassLoad').disabled = false;
+
+    document.getElementById('polyStyleFields').style.display = isPoint ? 'none' : '';
+    updatePointStyleNoteVisibility();
+
+    if (multiLayer) {
+      autoPopulateLayerClasses();
+    }
+
+    enable(3); enable('3b'); enable('3c'); enable(4); enable(5);
+  } catch (e) {
+    status('layerStatus', 'Fetch failed: ' + e.message, false);
+  } finally {
+    setLoading('btnLoadLayers', false);
+  }
+}
+
+function autoPopulateLayerClasses() {
+  state.classField = '_layer';
+  state.classValues = [];
+  state.classMappings = {};
+  state.selectedLayers.forEach(function(lyr) {
+    state.classValues.push(lyr.layerName);
+    state.classMappings[lyr.layerName] = {
+      enabled: true, cotType: '', iconsetpath: '', color: '', layerId: lyr.layerId, geometryType: lyr.geometryType
+    };
+  });
+  renderClassMappings();
+  updatePointStyleNoteVisibility();
+}
+
+/* legacy single-layer compat */
+async function fetchLayer() { await fetchSelectedLayers(); }
+
+/* ── Step 3b: Distinct values + filter ── */
+state.distinctValues = [];
+state.selectedValues = [];
+state.filterField = '';
+state.manualSources = [];
+
+async function fetchDistinct() {
+  var field = document.getElementById('filterField').value;
+  if (!field) {
+    document.getElementById('distinctValues').innerHTML = '';
+    document.getElementById('filterPreview').textContent = '';
+    state.filterField = '';
+    state.distinctValues = [];
+    state.selectedValues = [];
+    return;
+  }
+  state.filterField = field;
+  document.getElementById('btnDistinct').disabled = true;
+
+  try {
+    var res = await fetch('/arcgis-tak/arcgis/distinct', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: state.serviceUrl,
+        layerId: state.selectedLayer,
+        field: field
+      })
+    });
+    var data = await res.json();
+    if (data.error) { status('filterStatus', 'Error: ' + data.error, false); return; }
+
+    var raw = (data.values || []).map(function(v) { return v != null ? String(v).trim() : ''; });
+    var seen = {};
+    state.distinctValues = raw.filter(function(v) {
+      if (!v || seen[v]) return false;
+      seen[v] = true;
+      return true;
+    });
+    state.selectedValues = [];
+
+    var html = '<div class="cb-actions">' +
+      '<button class="btn-secondary" onclick="filterSelectAll()">Select All</button>' +
+      '<button class="btn-secondary" onclick="filterSelectNone()">Select None</button>' +
+      '</div><div class="cb-grid">';
+    state.distinctValues.forEach(function(v, i) {
+      // Value stays the raw code (it becomes the ArcGIS WHERE clause); only the label shown is decoded.
+      var dv = decodeVal(field, v);
+      var display = (v == null || v === '') ? '(empty)' : (dv != null ? dv : v);
+      html += '<label class="cb-item">' +
+        '<input type="checkbox" autocomplete="off" onchange="filterToggle(this,' + i + ')">' +
+        '<span>' + display + '</span></label>';
+    });
+    html += '</div>';
+    document.getElementById('distinctValues').innerHTML = html;
+    document.querySelectorAll('#distinctValues input[type=checkbox]').forEach(function(cb) {
+      cb.checked = false;
+    });
+    status('filterStatus', state.distinctValues.length + ' distinct values found', true);
+    renderAllSelectedTags();
+    updateFilterPreview();
+  } catch (e) {
+    status('filterStatus', 'Fetch failed: ' + e.message, false);
+  } finally {
+    document.getElementById('btnDistinct').disabled = false;
+  }
+}
+
+function filterToggle(cb, idx) {
+  var val = state.distinctValues[idx];
+  var item = cb.closest('.cb-item');
+  if (cb.checked) {
+    if (state.selectedValues.indexOf(val) < 0) state.selectedValues.push(val);
+    item.classList.add('checked');
+  } else {
+    state.selectedValues = state.selectedValues.filter(function(v) { return v !== val; });
+    item.classList.remove('checked');
+  }
+  renderAllSelectedTags();
+  updateFilterPreview();
+}
+
+function filterSelectAll() {
+  state.selectedValues = state.distinctValues.slice();
+  document.querySelectorAll('#distinctValues input[type=checkbox]').forEach(function(cb) {
+    cb.checked = true;
+    cb.closest('.cb-item').classList.add('checked');
+  });
+  renderAllSelectedTags();
+  updateFilterPreview();
+}
+
+function filterSelectNone() {
+  state.selectedValues = [];
+  document.querySelectorAll('#distinctValues input[type=checkbox]').forEach(function(cb) {
+    cb.checked = false;
+    cb.closest('.cb-item').classList.remove('checked');
+  });
+  renderAllSelectedTags();
+  updateFilterPreview();
+}
+
+function getAllFilterValues() {
+  var all = state.selectedValues.slice();
+  state.manualSources.forEach(function(m) {
+    if (all.indexOf(m) < 0) all.push(m);
+  });
+  return all;
+}
+
+function updateFilterPreview() {
+  var el = document.getElementById('filterPreview');
+  var all = getAllFilterValues();
+  var field = state.filterField || 'source';
+  if (all.length === 0 && state.manualSources.length === 0 && state.selectedValues.length === 0) {
+    el.textContent = '';
+    return;
+  }
+  if (all.length === 0) {
+    el.textContent = '⚠ No values selected — nothing will sync';
+    return;
+  }
+  if (state.filterField && all.length === state.distinctValues.length && state.manualSources.length === 0) {
+    el.textContent = 'Filter: all values selected (no filter applied)';
+    return;
+  }
+  var vals = all.map(function(v) { var dv = decodeVal(field, v); return "'" + String(dv != null ? dv : v).replace(/'/g, "''") + "'"; });
+  el.textContent = 'WHERE ' + field + ' IN (' + vals.join(', ') + ')';
+}
+
+function addManualFilter() {
+  var input = document.getElementById('filterInput');
+  var raw = input.value.trim();
+  if (!raw) { return; }
+  var parts = raw.split(',');
+  parts.forEach(function(p) {
+    var val = p.trim();
+    if (!val) return;
+    if (state.manualSources.indexOf(val) >= 0) return;
+    if (state.selectedValues.indexOf(val) >= 0) return;
+    state.manualSources.push(val);
+  });
+  input.value = '';
+  renderAllSelectedTags();
+  updateFilterPreview();
+}
+
+function removeManualFilter(val) {
+  state.manualSources = state.manualSources.filter(function(v) { return v !== val; });
+  renderAllSelectedTags();
+  updateFilterPreview();
+}
+
+function removeCheckboxFilter(val) {
+  state.selectedValues = state.selectedValues.filter(function(v) { return v !== val; });
+  var idx = state.distinctValues.indexOf(val);
+  if (idx >= 0) {
+    var cbs = document.querySelectorAll('#distinctValues input[type=checkbox]');
+    if (cbs[idx]) {
+      cbs[idx].checked = false;
+      cbs[idx].closest('.cb-item').classList.remove('checked');
+    }
+  }
+  renderAllSelectedTags();
+  updateFilterPreview();
+}
+
+function renderAllSelectedTags() {
+  var html = '';
+  state.selectedValues.forEach(function(v) {
+    var dv = decodeVal(state.filterField, v);
+    html += '<span class="filter-tag">' + (dv != null ? dv : v) +
+      ' <span class="x" onclick="removeCheckboxFilter(\'' + v.replace(/'/g, "\\'") + '\')">&times;</span></span>';
+  });
+  state.manualSources.forEach(function(v) {
+    html += '<span class="filter-tag">' + v +
+      ' <span class="x" onclick="removeManualFilter(\'' + v.replace(/'/g, "\\'") + '\')">&times;</span></span>';
+  });
+  var el = document.getElementById('allSelectedTags');
+  if (el) el.innerHTML = html || '<span style="color:#555">No sources selected</span>';
+}
+
+/* ── Remarks field picker ── */
+state.remarksFields = [];
+
+function populateRemarksPicker() {
+  state.remarksFields = [];
+  var html = '';
+  state.fields.forEach(function(f) {
+    html += '<span class="remark-pill available" id="' + remarkPillId(f.name) + '" onclick="addRemarkField(\'' + f.name.replace(/'/g, "\\'") + '\')">'
+      + f.name + '</span>';
+  });
+  var ra = document.getElementById(fieldUiId('remarksAvailable'));
+  var rs = document.getElementById(fieldUiId('remarksSelected'));
+  if (ra) ra.innerHTML = html;
+  if (rs) rs.innerHTML = '<span style="color:#555">Click fields above to add</span>';
+  updateRemarksPreview();
+}
+
+function addRemarkField(name) {
+  if (state.remarksFields.indexOf(name) >= 0) return;
+  state.remarksFields.push(name);
+  renderRemarksSelected();
+  updateRemarksPreview();
+  var pill = document.getElementById(remarkPillId(name));
+  if (pill) pill.classList.add('used');
+}
+
+function removeRemarkField(idx) {
+  var name = state.remarksFields[idx];
+  state.remarksFields.splice(idx, 1);
+  renderRemarksSelected();
+  updateRemarksPreview();
+  var pill = document.getElementById(remarkPillId(name));
+  if (pill) pill.classList.remove('used');
+}
+
+function renderRemarksSelected() {
+  var rs = document.getElementById(fieldUiId('remarksSelected'));
+  if (!rs) return;
+  if (state.remarksFields.length === 0) {
+    rs.innerHTML = '<span style="color:#555">Click fields above to add</span>';
+    return;
+  }
+  var html = '';
+  state.remarksFields.forEach(function(name, i) {
+    html += '<span class="remark-pill selected" onclick="removeRemarkField(' + i + ')">'
+      + name + ' &times;</span>';
+  });
+  rs.innerHTML = html;
+}
+
+function updateRemarksPreview() {
+  var el = document.getElementById(fieldUiId('remarksPreview'));
+  if (!el) return;
+  if (state.remarksFields.length === 0) {
+    el.textContent = '(none selected)';
+    return;
+  }
+  el.textContent = state.remarksFields.map(function(f) { return f + ': {value}'; }).join(' | ');
+}
+
+function getRemarksTemplate() {
+  if (state.remarksFields.length === 0) return null;
+  return state.remarksFields.map(function(f) { return f + ': {' + f + '}'; }).join(' | ');
+}
+
+/* ── Stable ID field picker (multi-select → synthetic UID when >1) ── */
+state.idFields = [];
+
+function populateIdFieldsPicker() {
+  state.idFields = [];
+  if (_sourceType === 'kml') {
+    var htmlK = '';
+    (state.fields || []).forEach(function(f) {
+      var fn = f.name;
+      var short = (f.type && String(f.type).indexOf('esri') === 0)
+        ? String(f.type).replace('esriFieldType', '')
+        : 'attr';
+      var isId = (f.type === 'esriFieldTypeOID' || f.type === 'esriFieldTypeGlobalID')
+        || /^(OBJECTID|GlobalID|globalid|FID)$/i.test(fn);
+      var tag = isId ? ' << ID' : '';
+      htmlK += '<span class="remark-pill available" id="' + idPillId(fn) + '" onclick="addIdField(\'' + fn.replace(/'/g, "\\'") + '\')">'
+        + fn + ' <span style="opacity:.6;font-size:.7rem">(' + short + ')</span>' + tag + '</span>';
+    });
+    var elA = document.getElementById(fieldUiId('idFieldsAvailable'));
+    if (elA) elA.innerHTML = htmlK;
+    var elS = document.getElementById(fieldUiId('idFieldsSelected'));
+    if (elS) elS.innerHTML = '<span style="color:#555">Click field(s) above to add</span>';
+    updateIdFieldsPreview();
+    return;
+  }
+
+  var html = '';
+  var autoPick = null;
+
+  var layerNames = Object.keys(state.layerFields || {});
+  var multi = layerNames.length > 1;
+  var presenceByName = {};
+  var typeByName = {};
+  if (multi) {
+    layerNames.forEach(function(lname) {
+      (state.layerFields[lname] || []).forEach(function(f) {
+        if (!presenceByName[f.name]) presenceByName[f.name] = {};
+        presenceByName[f.name][lname] = true;
+        typeByName[f.name] = f.type;
+      });
+    });
+  } else {
+    state.fields.forEach(function(f) { typeByName[f.name] = f.type; });
+  }
+
+  var fieldList;
+  if (multi) {
+    fieldList = Object.keys(presenceByName).sort().map(function(n) {
+      return { name: n, type: typeByName[n], presentIn: Object.keys(presenceByName[n]).length };
+    });
+  } else {
+    fieldList = state.fields.map(function(f) { return { name: f.name, type: f.type, presentIn: 1 }; });
+  }
+  var totalLayers = multi ? layerNames.length : 1;
+
+  fieldList.forEach(function(f) {
+    var isId = (f.type === 'esriFieldTypeOID' || f.type === 'esriFieldTypeGlobalID');
+    var short = (f.type || '').replace('esriFieldType', '');
+    var inAll = f.presentIn === totalLayers;
+    var tag = isId ? ' << ID' : '';
+    var partial = multi && !inAll ? ' <span style="color:#c77;font-size:.7rem">(in ' + f.presentIn + '/' + totalLayers + ')</span>' : '';
+    var style = multi && !inAll ? ' style="opacity:.55"' : '';
+    var title = multi && !inAll ? ' title="Only in ' + f.presentIn + ' of ' + totalLayers + ' selected layers — other layers will hash as empty string for this field"' : '';
+    html += '<span class="remark-pill available" id="' + idPillId(f.name) + '"' + style + title
+      + ' onclick="addIdField(\'' + f.name.replace(/'/g, "\\'") + '\')">'
+      + f.name + ' <span style="opacity:.6;font-size:.7rem">(' + short + ')</span>' + tag + partial + '</span>';
+    if (isId && !autoPick && inAll) autoPick = f.name;
+  });
+  document.getElementById(fieldUiId('idFieldsAvailable')).innerHTML = html;
+  document.getElementById(fieldUiId('idFieldsSelected')).innerHTML = '<span style="color:#555">Click field(s) above to add</span>';
+  updateIdFieldsPreview();
+  if (autoPick) addIdField(autoPick);
+}
+
+function addIdField(name) {
+  if (state.idFields.indexOf(name) >= 0) return;
+  state.idFields.push(name);
+  renderIdFieldsSelected();
+  updateIdFieldsPreview();
+  var pill = document.getElementById(idPillId(name));
+  if (pill) pill.classList.add('used');
+}
+
+function removeIdField(idx) {
+  var name = state.idFields[idx];
+  state.idFields.splice(idx, 1);
+  renderIdFieldsSelected();
+  updateIdFieldsPreview();
+  var pill = document.getElementById(idPillId(name));
+  if (pill) pill.classList.remove('used');
+}
+
+function renderIdFieldsSelected() {
+  var el = document.getElementById(fieldUiId('idFieldsSelected'));
+  if (!el) return;
+  if (state.idFields.length === 0) {
+    el.innerHTML = '<span style="color:#555">Click field(s) above to add</span>';
+    return;
+  }
+  var html = '';
+  state.idFields.forEach(function(name, i) {
+    html += '<span class="remark-pill selected" onclick="removeIdField(' + i + ')">'
+      + name + ' &times;</span>';
+  });
+  el.innerHTML = html;
+}
+
+function updateIdFieldsPreview() {
+  var el = document.getElementById(fieldUiId('idFieldsPreview'));
+  if (!el) return;
+  if (state.idFields.length === 0) {
+    el.textContent = '(none selected — falls back to row index, UIDs will not be stable)';
+    el.style.color = '#c77';
+  } else if (state.idFields.length === 1) {
+    el.textContent = 'UID = prefix + ' + state.idFields[0] + '  (single native field — preferred when stable)';
+    el.style.color = '#6c6';
+  } else {
+    el.textContent = 'UID = prefix + hash(' + state.idFields.join(' | ') + ')  (synthetic compound — use when no single field is stable)';
+    el.style.color = '#6cc';
+  }
+}
+
+function getCurrentConfigData() {
+  var el = document.getElementById('configOutput');
+  if (el && el.textContent) {
+    try { return JSON.parse(el.textContent); } catch(e) {}
+  }
+  return null;
+}
+
+/* ── Step 5: Generate config ── */
+async function generateConfig() {
+  var allValues = getAllFilterValues();
+  var filterField = state.filterField || (allValues.length > 0 ? 'source' : null);
+  var whereClause = null;
+  if (filterField && allValues.length > 0) {
+    var vals = allValues.map(function(v) { return "'" + String(v).replace(/'/g, "''") + "'"; });
+    whereClause = filterField + ' IN (' + vals.join(', ') + ')';
+  }
+
+  var multiLayer = state.selectedLayers && state.selectedLayers.length > 1;
+  var config = {
+    configName: document.getElementById('configName').value || state.layerName || 'Unnamed',
+    source: {
+      serviceUrl: state.serviceUrl,
+      layerId: parseInt(state.selectedLayer, 10),
+      layerName: state.layerName,
+      geometryType: state.geometryType,
+      where: whereClause,
+      layers: multiLayer ? state.selectedLayers.slice() : undefined
+    },
+    mapping: {
+      idField: state.idFields[0] || null,
+      idFields: state.idFields.slice(),
+      timeField: document.getElementById('timeField').value || null,
+      timeFieldEpochMs: document.getElementById('timeFieldEpochMs').checked || false,
+      dedupField: document.getElementById('dedupField').value || null,
+      entityIdField: document.getElementById('entityIdField').value || null
+    },
+    filter: {
+      field: filterField,
+      values: allValues.length > 0 ? allValues : null
+    },
+    style: {
+      strokeColor: document.getElementById('strokeColor').value,
+      fillColor: document.getElementById('fillColor').value,
+      fillAlpha: parseInt(document.getElementById('fillAlpha').value, 10) || 33,
+      strokeWeight: parseInt(document.getElementById('strokeWeight').value, 10),
+      strokeStyle: document.getElementById('strokeStyle').value,
+      closed: document.getElementById('closedShape').value === 'true',
+      labelsOn: document.getElementById('labelsOn').value === 'true',
+      labelField: (state.uniformLabelFields && state.uniformLabelFields.length) ? state.uniformLabelFields[0] : null,
+      labelFields: (state.uniformLabelFields && state.uniformLabelFields.length) ? state.uniformLabelFields.slice() : null,
+      labelCustomText: (document.getElementById('uniformLabelCustomText').value || '').trim() || null,
+      labelTemplate: (function() {
+        var lt = computeUniformLabelTemplate().trim();
+        return lt || null;
+      })(),
+      labelUpperCase: document.getElementById('labelUpperCase').value === 'true',
+      centerLabel: document.getElementById('centerLabel').value === 'true'
+    },
+    domains: state.domains || {},
+    classField: state.classField || null,
+    classes: (state.classField && Object.keys(state.classMappings).length) ? state.classMappings : (function() {
+      var ct = (document.getElementById('pointCotType') || {}).value || '';
+      var ui = (state.uniformIcon || {});
+      var pc = (document.getElementById('pointColor') || {}).value || '';
+      if (ui.iconsetpath || ct !== 'a-u-G') {
+        return { _default: { enabled: true, cotType: ct || ui.cotType || 'a-u-G', iconsetpath: ui.iconsetpath || '', color: pc || '#FF0000' } };
+      }
+      return null;
+    })(),
+    remarksTemplate: getRemarksTemplate(),
+    remarksFields: state.remarksFields.length > 0 ? state.remarksFields.slice() : null,
+    ttlValue: parseFloat(document.getElementById('ttlValue').value) || 0,
+    ttlUnit: document.getElementById('ttlUnit').value,
+    uidPrefix: document.getElementById('uidPrefix').value,
+    dataSyncEnabled: document.getElementById('dataSyncEnabled').checked,
+    streamCertUser: (document.getElementById('streamCertUser').value || '').trim(),
+    cotStreamPort: parseInt(document.getElementById('streamPort').value, 10) || undefined,
+    streamPort: parseInt(document.getElementById('streamPort').value, 10) || 8089,
+    missionName: document.getElementById('missionName').value || '',
+    takDestinationLabel: (document.getElementById('arcgisTakDestinationLabel').value || '').trim() || undefined,
+    creatorUid: (document.getElementById('configCreatorUid').value || '').trim(),
+    pollInterval: parseInt(document.getElementById('pollInterval').value, 10) || 5,
+    strictMode: document.getElementById('strictMode').checked,
+    generated: new Date().toISOString()
+  };
+
+  document.getElementById('configOutput').textContent = JSON.stringify(config, null, 2);
+  status('saveStatus', 'Saving…', true);
+  console.log('[save] POST /arcgis-tak/config/save', config.configName);
+
+  try {
+    // Hard 15s timeout so the UI can never hang silently
+    var ac = new AbortController();
+    var killer = setTimeout(function(){ ac.abort(); }, 15000);
+    var r;
+    try {
+      r = await fetch('/arcgis-tak/config/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config),
+        signal: ac.signal
+      });
+    } finally { clearTimeout(killer); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var saveResp = await r.json();
+    console.log('[save] response', saveResp);
+    status('saveStatus', '✓ Saved "' + config.configName + '" — refreshing list…', true);
+
+    // Reload the saved-config list FIRST so the UI is consistent immediately.
+    // ensureEngineTab triggers a full Node-RED redeploy (3-10s) which may make
+    // /arcgis-tak/config/load briefly 502; reload list first to avoid that.
+    try {
+      _savedConfigs = [];
+      await loadSavedConfigs();
+    } catch(le) {
+      console.warn('[save] loadSavedConfigs failed (non-fatal):', le);
+    }
+
+    // Now collapse the form — even if engine deploy is still running.
+    resetForm();
+    hideSteps();
+    status('saveStatus', '✓ Saved "' + config.configName + '"', true);
+
+    // Kick off engine deploy in the background. Do NOT await.
+    if (config.missionName) {
+      console.log('[save] kicking off ensureEngineTab in background');
+      Promise.resolve().then(function(){ try { ensureEngineTab(config.configName); } catch(_){} });
+    }
+  } catch(e) {
+    console.error('[save] FAILED', e);
+    var msg = e && e.name === 'AbortError'
+      ? 'Save timed out after 15s — check Node-RED is running'
+      : 'Save failed: ' + (e.message || 'unknown error');
+    status('saveStatus', msg, false);
+  }
+}
+
+function copyConfig() {
+  var t = document.getElementById('configOutput').textContent;
+  if (t) navigator.clipboard.writeText(t).then(function() {
+    status('saveStatus', 'Copied to clipboard', true);
+  });
+}
+
+function downloadConfig() {
+  var t = document.getElementById('configOutput').textContent;
+  if (!t) return;
+  var blob = new Blob([t], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'arcgis-tak-config.json';
+  a.click();
+}
+
+/* ── Load saved configs on page open ── */
+var _savedConfigs = [];
+var _activeConfigIdx = -1;
+var _ipawsActiveCfg = null; // non-null when IPAWS is active
+var _ppConfigs = []; // multi-agency PulsePoint configs
+
+// fetch with a hard timeout — never let the UI hang on a stuck Node-RED endpoint
+function _fetchT(url, opts, ms) {
+  ms = ms || 10000;
+  var ac = new AbortController();
+  var t = setTimeout(function(){ ac.abort(); }, ms);
+  var o = Object.assign({}, opts || {}, { signal: ac.signal });
+  return fetch(url, o).finally(function(){ clearTimeout(t); });
+}
+
+async function loadSavedConfigs() {
+  // Load IPAWS status, PP configs, and TAK settings in parallel — each independently bounded
+  await Promise.allSettled([
+    _fetchT('/ipaws/config').then(function(r){return r.json();}).then(function(id){
+      var cfg = id.config || {};
+      _ipawsActiveCfg = (cfg.activated !== false) ? cfg : null;
+    }).catch(function(){ _ipawsActiveCfg = null; }),
+    _fetchT('/pp/config/load').then(function(r){return r.json();}).then(function(pd){
+      _ppConfigs = Array.isArray(pd.configs) ? pd.configs : [];
+    }).catch(function(){ _ppConfigs = []; }),
+    _fetchT('/arcgis-tak/tak-settings/load').then(function(r){return r.json();}).then(function(tj){
+      window._takSettingsCache = tj.settings || {};
+    }).catch(function(){})
+  ]);
+
+  // Fetch all config sources in parallel — any non-empty source means show the list
+  // ArcGIS + TFR share /arcgis-tak/config/load (TFR uses sourceType:'faa_tfr')
+  var _extraCounts = 0;
+  await Promise.allSettled([
+    _fetchT('/arcgis-tak/config/load').then(function(r){return r.json();}).then(function(d){ var c=d.configs; _savedConfigs = Array.isArray(c)?c:[]; }).catch(function(){}),
+    _fetchT('/tc/config/load').then(function(r){return r.json();}).then(function(d){ _extraCounts += (d.configs||[]).length; }).catch(function(){})
+  ]);
+
+  var hasAnything = _savedConfigs.length > 0 || _ipawsActiveCfg || _ppConfigs.length > 0 || _extraCounts > 0;
+
+  // Auto-restore if context appears empty (after a deploy timing race OR a memory-only wipe).
+  // Try the FILESYSTEM backup (latest.json) FIRST: it survives a context wipe, whereas the
+  // in-context snapshot (ctx:0) is wiped along with everything else — restoring from ctx:0 on
+  // an empty context is a no-op, which is exactly why end users saw "backup browses but won't
+  // load." Fall back to ctx:0 only if the filesystem read fails (e.g. fs not exposed).
+  if (!hasAnything) {
+    try {
+      var _ad = { ok:false };
+      for (var _src of ['latest.json', 'ctx:0']) {
+        try {
+          var _ar = await _fetchT('/config/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: _src }) });
+          _ad = await _ar.json();
+          if (_ad.ok && (_ad.arcgis_count > 0 || _ad.tc_count > 0)) { _ad.restored_from = _src; break; }
+        } catch (_se) { /* try next source */ }
+      }
+      if (_ad.ok && (_ad.arcgis_count > 0 || _ad.tc_count > 0)) {
+        console.log('Auto-restored from ' + (_ad.restored_from || 'backup') + ':', _ad);
+        _savedConfigs = []; _extraCounts = 0;
+        await Promise.allSettled([
+          _fetchT('/arcgis-tak/config/load').then(function(r){return r.json();}).then(function(d){ var c=d.configs; _savedConfigs = Array.isArray(c)?c:[]; }).catch(function(){}),
+          _fetchT('/tc/config/load').then(function(r){return r.json();}).then(function(d){ _extraCounts += (d.configs||[]).length; }).catch(function(){}),
+          _fetchT('/pp/config/load').then(function(r){return r.json();}).then(function(d){ _ppConfigs = Array.isArray(d.configs)?d.configs:[]; _extraCounts += _ppConfigs.length; }).catch(function(){})
+        ]);
+        hasAnything = _savedConfigs.length > 0 || _ipawsActiveCfg || _ppConfigs.length > 0 || _extraCounts > 0;
+      }
+    } catch(_are) { console.warn('Auto-restore attempt failed:', _are.message); }
+  }
+
+  if (!hasAnything) {
+    document.getElementById('savedConfigBar').style.display = 'none';
+    showSteps();
+    return;
+  }
+
+  document.getElementById('savedConfigBar').style.display = 'block';
+  await renderConfigList();
+  hideSteps();
+}
+
+function _esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function takResolvedHostPort(settings) {
+  var s = settings || {};
+  var raw = s.serverUrl != null ? String(s.serverUrl) : '';
+  var host = raw.replace(/^https?:\/\//i, '').replace(/\/$/, '').trim();
+  if (!host && s.takHost) host = String(s.takHost).trim();
+  if (!host) host = 'host.docker.internal';
+  var port = parseInt(s.streamingPort, 10);
+  if (isNaN(port) || port < 1) port = parseInt(s.streamPort, 10);
+  if (isNaN(port) || port < 1) port = 8089;
+  return { host: host, port: port };
+}
+
+function cfgEffectiveCotPort(cfg, takSnap) {
+  var p = parseInt((cfg || {}).cotStreamPort, 10);
+  if (!isNaN(p) && p > 0 && p < 65536) return p;
+  return takResolvedHostPort(takSnap || window._takSettingsCache || {}).port;
+}
+
+/** One-line TAK routing summary for saved config cards (operator-facing). */
+function feedTakRouteSummaryLine(c, takSnap) {
+  takSnap = takSnap || window._takSettingsCache || {};
+  var label = (c.takDestinationLabel || '').trim();
+  var bits = [];
+  if (c.sourceType === 'tablet_command') {
+    var hp = takResolvedHostPort(takSnap);
+    var p = cfgEffectiveCotPort(c, takSnap);
+    bits.push('TAK: TCP CoT → ' + hp.host + ':' + p);
+    if (label) bits.push('note: ' + label);
+    return bits.join(' · ');
+  }
+  if (c.sourceType === 'faa_tfr') {
+    var tfrPort = cfgEffectiveCotPort(c, takSnap);
+    var hp2 = takResolvedHostPort(takSnap);
+    if (c.cotStreamPort) bits.push('TAK: TCP CoT → ' + hp2.host + ':' + tfrPort);
+    if (c.missionName) bits.push('TAK: Data Sync mission "' + c.missionName + '"');
+    if (label) bits.push('note: ' + label);
+    return bits.join(' · ');
+  }
+  var ds = c.dataSyncEnabled !== false;
+  if (ds && c.missionName) {
+    bits.push('TAK: Data Sync mission "' + c.missionName + '"');
+  } else if (!ds) {
+    var sp = parseInt(c.cotStreamPort, 10) || parseInt(c.streamPort, 10) || 8089;
+    var cu = (c.streamCertUser || '').trim();
+    bits.push('TAK: TCP CoT → port ' + sp + (cu ? ' · ' + cu : ''));
+  } else if (c.missionName) {
+    bits.push('TAK: mission "' + c.missionName + '"');
+  }
+  if (label) bits.push('note: ' + label);
+  return bits.join(' · ');
+}
+
+async function renderConfigList() {
+  var html = '';
+  var takSnap = window._takSettingsCache || {};
+  if (_ipawsActiveCfg) {
+    var cfg = _ipawsActiveCfg;
+    var sevList = (cfg.severity || ['Extreme','Severe']).join(', ');
+    var stateList = (cfg.states && cfg.states.length) ? cfg.states.join(', ') : 'All states & territories';
+    html += '<div class="config-card" onclick="selectIpawsConfig()" title="Click to edit IPAWS settings">' +
+      '<div><div class="cc-name">IPAWS / NWS Active Alerts' +
+      '<span style="display:inline-block;margin-left:0.6rem;padding:0.1rem 0.5rem;border-radius:10px;font-size:0.7rem;font-weight:700;background:#14532d;color:#4ade80;border:1px solid #4ade80;vertical-align:middle">● ACTIVE</span>' +
+      '</div>' +
+      '<div class="cc-detail">api.weather.gov | Poll: ' + (cfg.pollInterval || 1) + 'min | ' + _esc(stateList) + ' | Severity: ' + _esc(sevList) + '</div></div>' +
+      '<div class="cc-actions"></div>' +
+      '</div>';
+  }
+  // PulsePoint — one card per agency (multi-instance like TC)
+  _ppConfigs.forEach(function(pcfg) {
+    var ppAct = pcfg.activated
+      ? '<span style="display:inline-block;margin-left:0.6rem;padding:0.1rem 0.5rem;border-radius:10px;font-size:0.7rem;font-weight:700;background:#14532d;color:#4ade80;border:1px solid #4ade80;vertical-align:middle">● ACTIVE</span>'
+      : '<span style="display:inline-block;margin-left:0.6rem;padding:0.1rem 0.5rem;border-radius:10px;font-size:0.7rem;font-weight:700;background:#1a1a4e;color:#64748b;border:1px solid #334155;vertical-align:middle">○ Inactive</span>';
+    var hp = takResolvedHostPort(takSnap);
+    var ppPort = cfgEffectiveCotPort(pcfg, takSnap);
+    var ppNote = (pcfg.takDestinationLabel || '').trim();
+    var ppLine = 'TAK: TCP CoT → ' + hp.host + ':' + ppPort;
+    var ppIds = _esc(String(pcfg.agencyIds || '').substring(0, 60));
+    html += '<div class="config-card" onclick="openPpConfig(\'' + _esc(pcfg.id) + '\')" title="Click to edit PulsePoint config">' +
+      '<div><div class="cc-name"><img src="/pulsepoint-logo.png" alt="" width="22" height="22" style="width:22px;height:22px;border-radius:5px;vertical-align:middle;margin-right:0.35rem;object-fit:contain" loading="lazy">' +
+      _esc(pcfg.configName || 'PulsePoint Agency') + ppAct + '</div>' +
+      '<div class="cc-detail">' + ppIds + ' | Poll: ' + (pcfg.pollIntervalSec || 120) + 's' +
+      '<br><span style="font-size:0.78rem;color:#64748b">' + _esc(ppLine + (ppNote ? ' · note: ' + ppNote : '')) + '</span></div></div>' +
+      '<div class="cc-actions"><button class="btn-secondary" style="color:#f87171;border-color:#7f1d1d" onclick="event.stopPropagation();deletePpConfig(\'' + _esc(pcfg.id) + '\')">Delete</button></div></div>';
+  });
+  var tcConfigs = [];
+  try {
+    var tr = await fetch('/tc/config/load');
+    var td = await tr.json();
+    tcConfigs = td.configs || [];
+  } catch (e) {}
+  tcConfigs.forEach(function(cfg) {
+    var act = cfg.activated
+      ? '<span style="display:inline-block;margin-left:0.6rem;padding:0.1rem 0.5rem;border-radius:10px;font-size:0.7rem;font-weight:700;background:#14532d;color:#4ade80;border:1px solid #4ade80;vertical-align:middle">● ACTIVE</span>'
+      : '<span style="display:inline-block;margin-left:0.6rem;padding:0.1rem 0.5rem;border-radius:10px;font-size:0.7rem;font-weight:700;background:#1a1a4e;color:#64748b;border:1px solid #334155;vertical-align:middle">○ Inactive</span>';
+    var detail = (cfg.agencyUrl || '').replace(/^https?:\/\//, '').substring(0, 60);
+    var id = cfg.id;
+    var sum = feedTakRouteSummaryLine(cfg, takSnap);
+    html += '<div class="config-card" onclick="openTcConfig(\'' + _esc(id) + '\')" title="Click to edit Tablet Command config">' +
+      '<div><div class="cc-name">🚒 ' + _esc(cfg.configName || 'TC Agency') + act + '</div>' +
+      '<div class="cc-detail">' + _esc(detail) + ' | Poll: ' + (cfg.pollInterval || 1) + 'min' +
+      (sum ? '<br><span style="font-size:0.78rem;color:#64748b">' + _esc(sum) + '</span>' : '') +
+      '</div></div>' +
+      '<div class="cc-actions">' +
+      '<button class="btn-secondary" style="color:#f87171;border-color:#7f1d1d" onclick="event.stopPropagation();deleteTcConfigById(\'' + _esc(id) + '\')">Delete</button>' +
+      '</div>' +
+      '</div>';
+  });
+  _savedConfigs.forEach(function(c, i) {
+    var rawName = (c.configName && String(c.configName).trim()) ? c.configName.trim() : '';
+    var name = rawName ? _esc(rawName) : '<span style="color:#e94560">Unnamed</span> <span style="color:#888;font-weight:400;font-size:0.8rem">(set Config name in Step 5)</span>';
+    var detail, filters;
+    if (c.sourceType === 'faa_tfr') {
+      var stStr = (c.tfrStates || []).length ? (c.tfrStates || []).join(', ') : 'All';
+      detail = 'FAA TFR | States: ' + stStr;
+      if (c.tfrRadius) detail += ' | Radius: ' + c.tfrRadius.radiusNM + 'NM';
+      filters = 'Poll: ' + (c.tfrPollInterval || 15) + 'min';
+    } else if (c.sourceType === 'kml') {
+      detail = (c.source && c.source.networkLinkUrl) || '';
+      if (detail.length > 64) detail = detail.substring(0, 64) + '…';
+      filters = 'Poll: ' + (c.pollInterval || 5) + 'min | KML';
+    } else {
+      detail = (c.source && c.source.serviceUrl || '').split('/services/')[1] || (c.source && c.source.serviceUrl) || '';
+      if (detail.length > 60) detail = detail.substring(0, 60) + '…';
+      filters = (c.filter && c.filter.values) ? c.filter.values.join(', ') : 'No filter';
+    }
+    var sum = feedTakRouteSummaryLine(c, takSnap);
+    var active = (i === _activeConfigIdx) ? ' active' : '';
+    var canPurge = c.missionName && (c.sourceType === 'faa_tfr' || c.dataSyncEnabled !== false);
+    var purgeBtn = canPurge
+      ? '<button class="btn-secondary" onclick="event.stopPropagation();purgeOrphans(' + i + ')" title="Remove orphan UIDs (from past config changes) from this mission on next poll">Purge</button>'
+      : '';
+    var canGhost = c.missionName && c.sourceType !== 'faa_tfr' && c.dataSyncEnabled !== false;
+    var ghostBtn = canGhost
+      ? '<button class="btn-secondary" onclick="event.stopPropagation();seedGhostSweep(' + i + ')" title="Broadcast ForceDelete for every UID this mission ever removed — clears orphaned shapes off devices as they connect over the next 14 days">Clear Ghosts</button>'
+      : '';
+    html += '<div class="config-card' + active + '" onclick="selectConfig(' + i + ')">' +
+      '<div><div class="cc-name">' + name + '</div>' +
+      '<div class="cc-detail">' + _esc(detail) + ' | ' + _esc(filters) +
+      (sum ? '<br><span style="font-size:0.78rem;color:#64748b">' + _esc(sum) + '</span>' : '') +
+      '</div></div>' +
+      '<div class="cc-actions">' +
+      purgeBtn +
+      ghostBtn +
+      '<button class="btn-secondary" onclick="event.stopPropagation();deleteConfig(' + i + ')">Delete</button>' +
+      '</div></div>';
+  });
+  document.getElementById('configList').innerHTML = html;
+}
+
+function hideSteps() {
+  document.getElementById('stepsContainer').style.display = 'none';
+}
+
+var _sourceType = 'arcgis';
+
+function pickSourceType(type) {
+  _sourceType = type;
+  document.getElementById('btnSrcArcGIS').style.borderColor = type === 'arcgis' ? '#2ec4b6' : '#1a1a4e';
+  document.getElementById('btnSrcArcGIS').style.background = type === 'arcgis' ? '#0f1f3a' : '#0d0d2b';
+  document.getElementById('btnSrcTFR').style.borderColor = type === 'faa_tfr' ? '#2ec4b6' : '#1a1a4e';
+  document.getElementById('btnSrcTFR').style.background = type === 'faa_tfr' ? '#0f1f3a' : '#0d0d2b';
+  document.getElementById('btnSrcKML').style.borderColor = type === 'kml' ? '#2ec4b6' : '#1a1a4e';
+  document.getElementById('btnSrcKML').style.background = type === 'kml' ? '#0f1f3a' : '#0d0d2b';
+  document.getElementById('btnSrcIPAWS').style.borderColor = type === 'ipaws' ? '#2ec4b6' : '#1a1a4e';
+  document.getElementById('btnSrcIPAWS').style.background = type === 'ipaws' ? '#0f1f3a' : '#0d0d2b';
+  document.getElementById('btnSrcTC').style.borderColor = type === 'tablet_command' ? '#2ec4b6' : '#1a1a4e';
+  document.getElementById('btnSrcTC').style.background = type === 'tablet_command' ? '#0f1f3a' : '#0d0d2b';
+  var _ppSrcBtn = document.getElementById('btnSrcPulsepoint');
+  if (_ppSrcBtn) {
+    _ppSrcBtn.style.borderColor = type === 'pulsepoint' ? '#2ec4b6' : '#1a1a4e';
+    _ppSrcBtn.style.background = type === 'pulsepoint' ? '#0f1f3a' : '#0d0d2b';
+  }
+  document.getElementById('arcgisSteps').style.display = type === 'arcgis' ? 'block' : 'none';
+  document.getElementById('tfrSteps').style.display = type === 'faa_tfr' ? 'block' : 'none';
+  document.getElementById('kmlSteps').style.display = type === 'kml' ? 'block' : 'none';
+  document.getElementById('ipawsSteps').style.display = type === 'ipaws' ? 'block' : 'none';
+  document.getElementById('tcSteps').style.display = type === 'tablet_command' ? 'block' : 'none';
+  if (type === 'tablet_command') tcRenderRemarks();
+  document.getElementById('pulsepointSteps').style.display = type === 'pulsepoint' ? 'block' : 'none';
+  if (type === 'kml') {
+    state.fields = [];
+    state.layerFields = {};
+    state.domains = {};
+    state.idFields = [];
+    state.uniformLabelFields = [];
+    state.remarksFields = [];
+    populateIdFieldsPicker();
+    populateRemarksPicker();
+    renderUniformLabelUI();
+  }
+  if (type === 'ipaws') {
+    var base = window.location.origin;
+    document.getElementById('ipawsFullUrl').textContent = base + '/ipaws/alerts.kml';
+    loadIpawsConfig();
+  }
+  if (type === 'tablet_command') {
+    if (!_tcActiveCfg) {
+      _tcActiveCfg = null;
+      document.getElementById('tcAgencyName').value   = '';
+      document.getElementById('tcAgencyUrl').value    = '';
+      document.getElementById('tcPollInterval').value = '1';
+      document.getElementById('tcStaleMinutes').value = '5';
+      document.getElementById('tcCotStreamPort').value = '';
+      document.getElementById('tcTakDestinationLabel').value = '';
+      document.getElementById('tcUnitsBody').innerHTML = '';
+      document.getElementById('tcSaveStatus').textContent = '';
+      _tcRemarksFields = [];
+      var _rct = document.getElementById('tcRemarksCustomText'); if (_rct) _rct.value = '';
+      tcRenderRemarks();
+    }
+    refreshTcTakRouteDisplay();
+  }
+  if (type === 'pulsepoint') {
+    loadPulsepointConfig();
+    refreshPpTakRouteDisplay();
+  }
+}
+
+function showSteps() {
+  document.getElementById('stepsContainer').style.display = 'block';
+}
+
+async function selectIpawsConfig() {
+  _activeConfigIdx = -1;
+  await renderConfigList();
+  showSteps();
+  pickSourceType('ipaws');
+  document.getElementById('savedConfigBar').style.display = 'block';
+}
+
+// selectPulsepointConfig — opens a blank PP form for a new agency
+async function selectPulsepointConfig() {
+  _ppActiveCfg = null;
+  document.getElementById('ppConfigId').value = '';
+  document.getElementById('ppConfigName').value = '';
+  document.getElementById('ppAgencyIds').value = '';
+  document.getElementById('ppPollSec').value = '120';
+  document.getElementById('ppCotStale').value = '600';
+  document.getElementById('ppCotStreamPort').value = '';
+  document.getElementById('ppTakDestinationLabel').value = '';
+  state.ppUniformIcon = null;
+  _activeConfigIdx = -1;
+  await renderConfigList();
+  showSteps();
+  pickSourceType('pulsepoint');
+  document.getElementById('savedConfigBar').style.display = 'block';
+}
+
+function openTcConfig(id) {
+  fetch('/tc/config/load').then(function(r){ return r.json(); }).then(function(d) {
+    var cfg = (d.configs || []).find(function(c){ return c.id === id; });
+    if (!cfg) return;
+    _tcActiveCfg = cfg;
+    showSteps();
+    pickSourceType('tablet_command');
+    selectTcConfig(cfg);
+    document.getElementById('savedConfigBar').style.display = 'block';
+  });
+}
+
+function hideSourcePicker() {
+  document.getElementById('arcgisSteps').style.display = 'none';
+  document.getElementById('tfrSteps').style.display = 'none';
+  document.getElementById('kmlSteps').style.display = 'none';
+  document.getElementById('ipawsSteps').style.display = 'none';
+  document.getElementById('tcSteps').style.display = 'none';
+  document.getElementById('pulsepointSteps').style.display = 'none';
+  document.getElementById('btnSrcArcGIS').style.borderColor = '#1a1a4e';
+  document.getElementById('btnSrcArcGIS').style.background = '#0d0d2b';
+  document.getElementById('btnSrcTFR').style.borderColor = '#1a1a4e';
+  document.getElementById('btnSrcTFR').style.background = '#0d0d2b';
+  document.getElementById('btnSrcKML').style.borderColor = '#1a1a4e';
+  document.getElementById('btnSrcKML').style.background = '#0d0d2b';
+  document.getElementById('btnSrcIPAWS').style.borderColor = '#1a1a4e';
+  document.getElementById('btnSrcIPAWS').style.background = '#0d0d2b';
+  document.getElementById('btnSrcTC').style.borderColor = '#1a1a4e';
+  document.getElementById('btnSrcTC').style.background = '#0d0d2b';
+  var _ppSrcBtnHide = document.getElementById('btnSrcPulsepoint');
+  if (_ppSrcBtnHide) {
+    _ppSrcBtnHide.style.borderColor = '#1a1a4e';
+    _ppSrcBtnHide.style.background = '#0d0d2b';
+  }
+}
+
+// ── IPAWS config functions ───────────────────────────────────────
+function _ipawsSetActiveUI(active) {
+  document.getElementById('ipawsActiveBadge').style.display   = active ? 'inline-block' : 'none';
+  document.getElementById('ipawsInactiveBadge').style.display = active ? 'none' : 'inline-block';
+  document.getElementById('btnDeployIpaws').style.display     = active ? 'none' : 'inline-block';
+  document.getElementById('btnDeactivateIpaws').style.display = active ? 'inline-block' : 'none';
+}
+
+function toggleIpawsState(code) {
+  var pill = document.querySelector('#ipawsStatesPills [data-code="' + code + '"]');
+  if (!pill) return;
+  var on = pill.classList.contains('selected');
+  pill.classList.toggle('selected', !on);
+  pill.classList.toggle('available', on);
+  _updateIpawsStateCount();
+}
+
+function _updateIpawsStateCount() {
+  var n = document.querySelectorAll('#ipawsStatesPills .remark-pill.selected').length;
+  var el = document.getElementById('ipawsStateCount');
+  if (el) el.textContent = n ? n + ' selected' : '';
+}
+
+function _clearIpawsStates() {
+  document.querySelectorAll('#ipawsStatesPills .remark-pill').forEach(function(p) {
+    p.classList.remove('selected'); p.classList.add('available');
+  });
+  _updateIpawsStateCount();
+}
+
+function loadIpawsConfig() {
+  fetch('/ipaws/config').then(function(r){ return r.json(); }).then(function(d) {
+    var cfg = d.config || {};
+    var sev = cfg.severity || ['Extreme', 'Severe'];
+    document.getElementById('ipawsSevExtreme').checked = sev.indexOf('Extreme') >= 0;
+    document.getElementById('ipawsSevSevere').checked  = sev.indexOf('Severe')  >= 0;
+    document.getElementById('ipawsSevModerate').checked= sev.indexOf('Moderate')>= 0;
+    document.getElementById('ipawsSevMinor').checked   = sev.indexOf('Minor')   >= 0;
+    var savedStates = cfg.states || [];
+    document.querySelectorAll('#ipawsStatesPills .remark-pill').forEach(function(p) {
+      var on = savedStates.indexOf(p.dataset.code) >= 0;
+      p.classList.toggle('selected', on);
+      p.classList.toggle('available', !on);
+    });
+    _updateIpawsStateCount();
+    document.getElementById('ipawsIconBase').value = cfg.iconBaseUrl || '';
+    var pi = document.getElementById('ipawsPollInterval');
+    var pv = String(cfg.pollInterval || 1);
+    var opt = pi.querySelector('option[value="' + pv + '"]');
+    pi.value = opt ? pv : '1';
+    // activated: undefined (legacy) or true → treat as active
+    _ipawsSetActiveUI(cfg.activated !== false);
+    document.getElementById('ipawsStatus').textContent = '';
+  }).catch(function() {
+    document.getElementById('ipawsStatus').textContent = 'Could not load config';
+    document.getElementById('ipawsStatus').style.color = '#f87171';
+  });
+}
+
+function _ipawsBuildBody(activated) {
+  var sev = [];
+  if (document.getElementById('ipawsSevExtreme').checked)  sev.push('Extreme');
+  if (document.getElementById('ipawsSevSevere').checked)   sev.push('Severe');
+  if (document.getElementById('ipawsSevModerate').checked) sev.push('Moderate');
+  if (document.getElementById('ipawsSevMinor').checked)    sev.push('Minor');
+  var states = Array.from(document.querySelectorAll('#ipawsStatesPills .remark-pill.selected')).map(function(p){ return p.dataset.code; });
+  var iconBase = document.getElementById('ipawsIconBase').value.trim();
+  var pollInterval = parseInt(document.getElementById('ipawsPollInterval').value, 10) || 1;
+  var body = { severity: sev, states: states, activated: activated, pollInterval: pollInterval };
+  if (iconBase) body.iconBaseUrl = iconBase;
+  return body;
+}
+
+function deployIpaws() {
+  var btn = document.getElementById('btnDeployIpaws');
+  btn.disabled = true; btn.textContent = 'Deploying…';
+  fetch('/ipaws/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(_ipawsBuildBody(true))
+  }).then(function(r){ return r.json(); }).then(async function() {
+    _ipawsActiveCfg = _ipawsBuildBody(true);
+    _ipawsSetActiveUI(true);
+    document.getElementById('savedConfigBar').style.display = 'block';
+    await renderConfigList();
+    document.getElementById('ipawsStatus').textContent = '✓ IPAWS activated';
+    document.getElementById('ipawsStatus').style.color = '#4ade80';
+    setTimeout(function(){ document.getElementById('ipawsStatus').textContent = ''; }, 4000);
+  }).catch(function() {
+    document.getElementById('ipawsStatus').textContent = 'Deploy failed — is Node-RED running?';
+    document.getElementById('ipawsStatus').style.color = '#f87171';
+  }).finally(function() {
+    btn.disabled = false; btn.textContent = '▶ Deploy IPAWS';
+  });
+}
+
+function deactivateIpaws() {
+  if (!confirm('Deactivate IPAWS? The KML endpoint will return an empty feed until re-deployed.')) return;
+  fetch('/ipaws/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(_ipawsBuildBody(false))
+  }).then(function(r){ return r.json(); }).then(async function() {
+    _ipawsActiveCfg = null;
+    _ipawsSetActiveUI(false);
+    await renderConfigList();
+    if (_savedConfigs.length === 0) document.getElementById('savedConfigBar').style.display = 'none';
+    document.getElementById('ipawsStatus').textContent = 'Deactivated';
+    document.getElementById('ipawsStatus').style.color = '#94a3b8';
+    setTimeout(function(){ document.getElementById('ipawsStatus').textContent = ''; }, 3000);
+  }).catch(function() {
+    document.getElementById('ipawsStatus').textContent = 'Request failed';
+    document.getElementById('ipawsStatus').style.color = '#f87171';
+  });
+}
+
+function saveIpawsConfig() {
+  fetch('/ipaws/config').then(function(r){ return r.json(); }).then(function(d) {
+    var currentActivated = (d.config || {}).activated;
+    var activated = currentActivated !== false; // preserve current activation state
+    return fetch('/ipaws/config', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(_ipawsBuildBody(activated))
+    });
+  }).then(function(r){ return r.json(); }).then(async function() {
+    if (_ipawsActiveCfg) {
+      _ipawsActiveCfg = _ipawsBuildBody(_ipawsActiveCfg.activated !== false);
+      await renderConfigList();
+    }
+    document.getElementById('ipawsStatus').textContent = '✓ Settings saved';
+    document.getElementById('ipawsStatus').style.color = '#2ec4b6';
+    setTimeout(function() { hideSteps(); }, 600);
+  }).catch(function() {
+    document.getElementById('ipawsStatus').textContent = 'Save failed';
+    document.getElementById('ipawsStatus').style.color = '#f87171';
+  });
+}
+
+function copyIpawsUrl() {
+  var url = document.getElementById('ipawsFullUrl').textContent;
+  navigator.clipboard.writeText(url).then(function() {
+    var btn = event.target;
+    var orig = btn.textContent;
+    btn.textContent = '✓ Copied';
+    setTimeout(function(){ btn.textContent = orig; }, 2000);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  PulsePoint — multi-agency streaming CoT (like TC)
+// ════════════════════════════════════════════════════════════════
+var _ppActiveCfg = null; // config currently open in the PP form
+
+function openPpConfig(id) {
+  fetch('/pp/config/load').then(function(r){ return r.json(); }).then(function(d) {
+    var cfg = (d.configs || []).find(function(c){ return c.id === id; });
+    if (!cfg) return;
+    _ppActiveCfg = cfg;
+    showSteps();
+    pickSourceType('pulsepoint');
+    _ppFillForm(cfg);
+    document.getElementById('savedConfigBar').style.display = 'block';
+  });
+}
+
+function _ppFillForm(cfg) {
+  document.getElementById('ppConfigId').value = cfg.id || '';
+  document.getElementById('ppConfigName').value = cfg.configName || '';
+  document.getElementById('ppAgencyIds').value = cfg.agencyIds || '';
+  document.getElementById('ppPollSec').value = String(Math.max(15, Number(cfg.pollIntervalSec) || 120));
+  document.getElementById('ppCotStale').value = String(Math.max(30, Number(cfg.cotStaleSec) || 600));
+  document.getElementById('ppCotStreamPort').value = cfg.cotStreamPort ? String(cfg.cotStreamPort) : '';
+  document.getElementById('ppTakDestinationLabel').value = cfg.takDestinationLabel || '';
+  var u = cfg.uniformIcon;
+  if (u && u.iconsetpath) {
+    state.ppUniformIcon = { iconsetpath: u.iconsetpath, cotType: u.cotType || 'a-u-G', label: (u.iconsetpath||'').split('/').pop()||'Icon', b64: '' };
+    var ct = document.getElementById('ppPointCotType'); if (ct) ct.value = state.ppUniformIcon.cotType;
+    var lbl = document.getElementById('ppPointIconLabel'); if (lbl) lbl.textContent = state.ppUniformIcon.label;
+  } else {
+    state.ppUniformIcon = null;
+    var ct0 = document.getElementById('ppPointCotType'); if (ct0) ct0.value = 'a-u-G';
+    var lbl0 = document.getElementById('ppPointIconLabel'); if (lbl0) lbl0.textContent = 'No icon selected — default caution marker will be used';
+  }
+  var st = document.getElementById('ppDeployStatus'); if (st) { st.textContent = ''; }
+}
+
+async function savePpConfig(activate) {
+  var st = document.getElementById('ppDeployStatus');
+  var cfg = _ppBuildConfig(activate);
+  if (!cfg.agencyIds) { if (st) { st.textContent = 'Enter at least one agency ID'; st.style.color = '#f87171'; } return; }
+  if (!cfg.configName) { if (st) { st.textContent = 'Agency name required'; st.style.color = '#f87171'; } return; }
+  if (st) { st.textContent = 'Saving…'; st.style.color = '#94a3b8'; }
+  try {
+    var r = await fetch('/pp/config/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
+    var d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'save failed');
+    _ppActiveCfg = cfg;
+    // Refresh local list
+    var lr = await fetch('/pp/config/load');
+    var ld = await lr.json();
+    _ppConfigs = Array.isArray(ld.configs) ? ld.configs : [];
+    if (activate && cfg.configName) {
+      if (st) { st.textContent = 'Creating flow…'; st.style.color = '#94a3b8'; }
+      await ensurePPEngineTab(cfg.configName, cfg.cotStreamPort);
+    }
+    if (st) { st.textContent = '✓ Saved' + (activate ? ' & activated' : ''); st.style.color = '#4ade80'; }
+    await renderConfigList();
+    setTimeout(function(){ hideSteps(); }, 800);
+  } catch(e) {
+    if (st) { st.textContent = 'Save failed: ' + e.message; st.style.color = '#f87171'; }
+  }
+}
+
+async function deletePpConfig(id) {
+  if (!confirm('Delete this PulsePoint agency config?')) return;
+  try {
+    await fetch('/pp/config/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+    var lr = await fetch('/pp/config/load');
+    var ld = await lr.json();
+    _ppConfigs = Array.isArray(ld.configs) ? ld.configs : [];
+    await renderConfigList();
+  } catch(e) { alert('Delete failed: ' + e.message); }
+}
+
+async function ensurePPEngineTab(configName, cotStreamPort) {
+  if (!configName || !configName.trim()) return;
+  var feedId = feedIdFromName(configName);
+  var tabId = 'flow_pp_' + feedId;
+  var tabLabel = 'PP: ' + configName;
+  try { var ck = await fetch('/flow/' + tabId); if (ck.ok) return; } catch(e) {}
+  try {
+    var allFlows = await fetch('/flows').then(function(r){ return r.json(); });
+    var existing = allFlows.find(function(n){ return n.type === 'tab' && n.label === tabLabel; });
+    if (existing) return;
+  } catch(e) {}
+  var safeName = configName.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  var raw = PP_ENGINE_TAB_TEMPLATE;
+  raw = raw.replace(/__FEED_ID__/g, feedId).replace(/__CONFIG_NAME__/g, safeName);
+  var nodes = JSON.parse(raw);
+  var effectivePort = (cotStreamPort && cotStreamPort > 0) ? cotStreamPort : 8089;
+  var tcpNode = nodes.find(function(n){ return n.type === 'tcp out'; });
+  if (tcpNode) { tcpNode.port = String(effectivePort); tcpNode.name = 'CoT → TAK :' + effectivePort; }
+  var tab = nodes.find(function(n){ return n.type === 'tab'; });
+  var tabNodes = nodes.filter(function(n){ return n.type !== 'tab'; });
+  try {
+    var res = await fetch('/flow', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Node-RED-Deployment-Type': 'flows' }, body: JSON.stringify({ id: tabId, label: tabLabel, disabled: false, info: tab ? tab.info : '', nodes: tabNodes }) });
+    if (res.ok) {
+      var allFlows2 = await fetch('/flows').then(function(r){ return r.json(); });
+      await fetch('/flows', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Node-RED-Deployment-Type': 'full' }, body: JSON.stringify(allFlows2) });
+      await new Promise(function(r){ setTimeout(r, 4000); });
+      // ctx:0 first (freshest in-memory snapshot from this save); latest.json fallback.
+      for (var _rs of ['ctx:0', 'latest.json']) {
+        try {
+          var _rr = await fetch('/config/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: _rs }) });
+          var _rd = await _rr.json();
+          if (_rd.ok) break; // pp_configs aren't counted in the response; ok is enough
+        } catch(e3) {}
+      }
+    }
+  } catch(e) { console.warn('PP engine tab creation failed:', e.message); }
+}
+
+function _ppBuildConfig(activated) {
+  var poll = parseInt(document.getElementById('ppPollSec').value, 10) || 120;
+  poll = Math.max(15, poll);
+  var stale = parseInt(document.getElementById('ppCotStale').value, 10) || 600;
+  stale = Math.max(30, stale);
+  var ppPortRaw = parseInt(document.getElementById('ppCotStreamPort').value, 10);
+  var existingId = (document.getElementById('ppConfigId') || {}).value || '';
+  var body = {
+    id: existingId || ('pp_' + Date.now()),
+    sourceType: 'pulsepoint',
+    configName: (document.getElementById('ppConfigName').value || '').trim() || 'PulsePoint Agency',
+    activated: !!activated,
+    agencyIds: (document.getElementById('ppAgencyIds').value || '').trim(),
+    pollIntervalSec: poll,
+    cotStaleSec: stale,
+    cotStreamPort: (ppPortRaw > 0 && ppPortRaw < 65536) ? ppPortRaw : undefined,
+    takDestinationLabel: (document.getElementById('ppTakDestinationLabel').value || '').trim() || undefined
+  };
+  var ui = state.ppUniformIcon;
+  var ctEl = document.getElementById('ppPointCotType');
+  var cotType = (ctEl && ctEl.value) ? ctEl.value.trim() : 'a-u-G';
+  if (ui && ui.iconsetpath) {
+    body.uniformIcon = { iconsetpath: ui.iconsetpath, cotType: cotType || ui.cotType || 'a-u-G' };
+  } else {
+    body.uniformIcon = null;
+  }
+  return body;
+}
+
+function loadPulsepointConfig() {
+  var st = document.getElementById('ppDeployStatus');
+  fetch('/pp/config/load').then(function(r) { return r.json(); }).then(function(d) {
+    var cfg = (_ppActiveCfg && (d.configs||[]).find(function(c){return c.id===_ppActiveCfg.id;})) || (d.configs||[])[0] || {};
+    document.getElementById('ppAgencyIds').value = cfg.agencyIds || '';
+    document.getElementById('ppPollSec').value = String(Math.max(15, Number(cfg.pollIntervalSec) || 120));
+    document.getElementById('ppCotStale').value = String(Math.max(30, Number(cfg.cotStaleSec) || 600));
+    document.getElementById('ppCotStreamPort').value = cfg.cotStreamPort ? String(cfg.cotStreamPort) : '';
+    document.getElementById('ppTakDestinationLabel').value = cfg.takDestinationLabel || '';
+    var u = cfg.uniformIcon;
+    if (u && u.iconsetpath) {
+      state.ppUniformIcon = {
+        iconsetpath: u.iconsetpath,
+        cotType: u.cotType || 'a-u-G',
+        label: (u.iconsetpath || '').split('/').pop() || 'Icon',
+        b64: ''
+      };
+      var ct = document.getElementById('ppPointCotType');
+      if (ct) ct.value = state.ppUniformIcon.cotType;
+      var lbl = document.getElementById('ppPointIconLabel');
+      if (lbl) lbl.textContent = state.ppUniformIcon.label;
+      var prev = document.getElementById('ppPointIconPreview');
+      if (prev) { prev.removeAttribute('src'); prev.style.display = 'none'; }
+      var btn = document.getElementById('btnPpPointIcon');
+      if (btn) btn.textContent = 'Change icon';
+    } else {
+      state.ppUniformIcon = null;
+      var ct0 = document.getElementById('ppPointCotType');
+      if (ct0) ct0.value = 'a-u-G';
+      var lbl0 = document.getElementById('ppPointIconLabel');
+      if (lbl0) lbl0.textContent = 'No icon selected — default caution marker will be used';
+      var prev0 = document.getElementById('ppPointIconPreview');
+      if (prev0) { prev0.removeAttribute('src'); prev0.style.display = 'none'; }
+      var btn0 = document.getElementById('btnPpPointIcon');
+      if (btn0) btn0.textContent = 'Pick icon';
+    }
+    _ppSetActiveUI(cfg.activated === true);
+    if (st) { st.textContent = ''; st.style.color = '#64748b'; }
+  }).catch(function() {
+    if (st) { st.textContent = 'Could not load PulsePoint config'; st.style.color = '#f87171'; }
+  });
+}
+
+async function deployPulsepoint() {
+  // Legacy shim — redirect to new save+activate flow
+  await savePpConfig(true);
+}
+
+async function _deployPulsepoint_UNUSED() {
+  var btn = document.getElementById('btnDeployPp');
+  var st = document.getElementById('ppDeployStatus');
+  var body = _ppBuildConfig(true);
+  if (!body.agencyIds) {
+    if (st) { st.textContent = 'Enter at least one agency ID'; st.style.color = '#f87171'; }
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Deploying…'; }
+  try {
+    var r = await fetch('/pulsepoint/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'failed');
+    _pulsepointActiveCfg = d.config || body;
+    _ppSetActiveUI(true);
+    document.getElementById('savedConfigBar').style.display = 'block';
+    await renderConfigList();
+    if (st) { st.textContent = '✓ Active — streaming CoT on next poll'; st.style.color = '#4ade80'; }
+    setTimeout(function() { if (st) st.textContent = ''; }, 4000);
+  } catch (e) {
+    if (st) { st.textContent = 'Deploy failed — is Node-RED running?'; st.style.color = '#f87171'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Deploy PulsePoint'; }
+  }
+}
+
+async function deactivatePulsepoint() {
+  // Legacy shim
+  if (_ppActiveCfg && _ppActiveCfg.id) {
+    _ppActiveCfg.activated = false;
+    await savePpConfig(false);
+  }
+}
+
+async function _deactivatePulsepoint_UNUSED() {
+  if (!confirm('Deactivate PulsePoint? TCP CoT streaming will stop until you deploy again.')) return;
+  var st = document.getElementById('ppDeployStatus');
+  try {
+    var body = _ppBuildConfig(false);
+    var r = await fetch('/pp/config/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    var d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'failed');
+    _ppActiveCfg = null;
+    await renderConfigList();
+    if (st) { st.textContent = 'Deactivated'; st.style.color = '#94a3b8'; }
+    setTimeout(function() { if (st) st.textContent = ''; }, 3000);
+  } catch (e) {
+    if (st) { st.textContent = 'Request failed'; st.style.color = '#f87171'; }
+  }
+}
+
+async function savePulsepointConfig() {
+  // Legacy shim — keep existing activated state
+  var act = _ppActiveCfg ? !!_ppActiveCfg.activated : false;
+  await savePpConfig(act);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Tablet Command AVL — config helpers
+// ════════════════════════════════════════════════════════════════
+var _tcActiveCfg = null; // the config being edited in the TC panel
+// OSM iconset (Service group) — uid: 6d781afb-89a6-4c07-b2b9-a89748b6a38f
+var TC_DEF_ICON_FIRE = '6d781afb-89a6-4c07-b2b9-a89748b6a38f/Service/firebrigade.png';
+var TC_DEF_ICON_AMB  = '6d781afb-89a6-4c07-b2b9-a89748b6a38f/Service/emergency.png';
+
+// Known TC API fields available for remarks
+var TC_REMARK_FIELDS = [
+  { key: 'radioName',      label: 'Unit Name' },
+  { key: 'vehicleStatus',  label: 'Status' },
+  { key: 'vehicleType',    label: 'Vehicle Type' },
+  { key: 'dispatchStatus', label: 'Dispatch Status' },
+  { key: 'incidentNumber', label: 'Incident #' },
+  { key: 'incidentType',   label: 'Incident Type' }
+];
+var _tcRemarksFields = [];
+
+// Replace the available-fields list with real fields from the TC feed (after Test).
+// Keeps any already-selected keys that exist in the new field list; removes invalid ones.
+function tcLoadRemarksFields(fields) {
+  TC_REMARK_FIELDS = fields; // replace static list with live data
+  // Drop any selected keys that don't exist in the new field list
+  var validKeys = fields.map(function(f){ return f.key; });
+  _tcRemarksFields = _tcRemarksFields.filter(function(k){ return validKeys.indexOf(k) >= 0; });
+  tcRenderRemarks();
+  var result = document.getElementById('tcTestResult');
+  if (result) result.textContent += ' — remarks fields updated from live feed';
+}
+
+function tcRenderRemarks() {
+  var avail = document.getElementById('tcRemarksAvailable');
+  var sel   = document.getElementByI
