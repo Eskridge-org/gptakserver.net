@@ -1,0 +1,21 @@
+[
+  {
+    "id": "t_ui",
+    "type": "template",
+    "z": "flow_arcgis_cfg",
+    "name": "Configurator HTML",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "plain",
+    "template": "",
+    "output": "str",
+    "x": 390,
+    "y": 120,
+    "wires": [
+      [
+        "ho_ui"
+      ]
+    ]
+  }
+]

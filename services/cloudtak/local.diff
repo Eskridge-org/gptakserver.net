@@ -1,0 +1,81 @@
+$ git -C /home/takwerx/CloudTAK diff -- docker-compose.yml cloudtak.sh api/eslint.config.js app/package.json tasks/pmtiles/Dockerfile.compose
+diff --git a/app/package.json b/app/package.json
+index e788ed1c9..26032e3d5 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -17,13 +17,13 @@
+     "scripts": {
+         "serve": "DEV=true vite serve --port 8080",
+         "typegen": "npm run typegen --prefix ../api",
+-        "check": "vue-tsc",
++        "check": "vue-tsc --project tsconfig.marketplace.json",
+         "build:types": "vue-tsc -p tsconfig.build.json",
+         "doc": "typedoc --options typedoc.json",
+         "build": "vite build",
+         "desktop:dev": "tauri dev",
+         "desktop:build": "tauri build",
+-        "lint": "eslint --config eslint.config.js ./src/ ./public/ ./plugins/",
++        "lint": "eslint --config eslint.config.js ./src/ ./public/",
+         "test": "vitest run",
+         "coverage": "vitest run --coverage",
+         "postinstall": "patch-package"
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 8d84a59a2..e407c57db 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -11,7 +11,7 @@ services:
+             - media
+             - store
+         ports:
+-            - "5000:5000"
++            - "127.0.0.1:5000:5000"
+         environment:
+             - CLOUDTAK_Mode=${CLOUDTAK_Mode}
+             - CLOUDTAK_Server_Mode=${CLOUDTAK_Server_Mode:-both}
+@@ -33,7 +33,7 @@ services:
+           dockerfile: ./tasks/pmtiles/Dockerfile.compose
+         restart: 'always'
+         ports:
+-            - "5002:5002"
++            - "127.0.0.1:5002:5002"
+         environment:
+             - API_URL=${API_URL}
+             - PMTILES_URL=${PMTILES_URL}
+@@ -84,16 +84,19 @@ services:
+         image: ghcr.io/dfpc-coe/media-infra:v9.10.0
+         restart: 'always'
+         environment:
++            - MTX_RTSPADDRESS=:${MEDIA_PORT_RTSP:-18554}
++            - MTX_RTMPADDRESS=:${MEDIA_PORT_RTMP:-11935}
++            - MTX_SRTADDRESS=:${MEDIA_PORT_SRT:-18890}
+             - API_URL=${API_URL}
+             - SigningSecret=${SigningSecret}
+             - MEDIAMTX_LOGLEVEL=${MEDIAMTX_LOGLEVEL:-info}
+             - CLOUDTAK_Config_media_url=${CLOUDTAK_Config_media_url}
+         ports:
+-            - "${MEDIA_PORT_API:-9997}:9997"
+-            - "${MEDIA_PORT_RTSP:-8554}:8554"
+-            - "${MEDIA_PORT_RTMP:-1935}:1935"
+-            - "${MEDIA_PORT_HLS:-8888}:8888"
+-            - "${MEDIA_PORT_SRT:-8890}:8890"
++            - "127.0.0.1:${MEDIA_PORT_API:-9997}:9997"
++            - "${MEDIA_PORT_RTSP:-18554}:${MEDIA_PORT_RTSP:-18554}"
++            - "${MEDIA_PORT_RTMP:-11935}:${MEDIA_PORT_RTMP:-11935}"
++            - "127.0.0.1:${MEDIA_PORT_HLS:-18888}:8888"
++            - "${MEDIA_PORT_SRT:-18890}:${MEDIA_PORT_SRT:-18890}/udp"
+ 
+     postgis:
+         image: postgis/postgis:17-3.4-alpine
+diff --git a/tasks/pmtiles/Dockerfile.compose b/tasks/pmtiles/Dockerfile.compose
+index ccef1d56f..f47a99516 100644
+--- a/tasks/pmtiles/Dockerfile.compose
++++ b/tasks/pmtiles/Dockerfile.compose
+@@ -14,7 +14,7 @@ RUN npm install
+ COPY tasks/pmtiles/ ./
+ 
+ RUN npm run lint \
+-    && npm run test \
++    && NODE_OPTIONS=--test-skip-pattern=live.network npm run test \
+     && npm run build
+ 
+ CMD ["npm", "run", "prod"]

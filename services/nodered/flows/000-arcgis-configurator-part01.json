@@ -1,0 +1,122 @@
+[
+  {
+    "id": "flow_arcgis_cfg",
+    "type": "tab",
+    "label": "ArcGIS Configurator",
+    "disabled": false,
+    "info": "Shared UI, proxy APIs, config & TAK settings persistence. Configs stored in global context so per-feed engine tabs can read them."
+  },
+  {
+    "id": "migrate_inject",
+    "type": "inject",
+    "z": "flow_arcgis_cfg",
+    "name": "Startup migration",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 40,
+    "wires": [
+      [
+        "migrate_fn"
+      ]
+    ]
+  },
+  {
+    "id": "migrate_fn",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Migrate flow->global",
+    "func": "var cfgs = flow.get('arcgis_configs');\nvar tak  = flow.get('tak_settings');\nif (cfgs && cfgs.length > 0 && !(global.get('arcgis_configs') || []).length) {\n  global.set('arcgis_configs', cfgs);\n  node.warn('Migrated ' + cfgs.length + ' configs to global context');\n}\nif (tak && Object.keys(tak).length > 0 && !Object.keys(global.get('tak_settings') || {}).length) {\n  global.set('tak_settings', tak);\n  node.warn('Migrated TAK settings to global context');\n}\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 40,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ctx_cleanup_inject",
+    "type": "inject",
+    "z": "flow_arcgis_cfg",
+    "name": "Startup context normalize",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "7",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 200,
+    "y": 80,
+    "wires": [
+      [
+        "ctx_cleanup_fn"
+      ]
+    ]
+  },
+  {
+    "id": "ctx_cleanup_fn",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Normalize corrupted context values",
+    "func": "function _norm(v) {\n  // Wrapped envelope from older buggy migrations: {msg: '<json>', format: '...'}\n  if (v && typeof v === 'object' && !Array.isArray(v) && 'msg' in v) {\n    var inner = v.msg;\n    if (typeof inner === 'string') {\n      try { return JSON.parse(inner); } catch(e) { return inner; }\n    }\n    return inner;\n  }\n  // Stringified JSON stored as a literal string (THIS is the arcgis_configs bug)\n  if (typeof v === 'string') {\n    try { return JSON.parse(v); } catch(e) { return v; }\n  }\n  return v;\n}\nfunction _isNonEmpty(v) {\n  if (v === null || v === undefined) return false;\n  if (typeof v === 'string') return v.length > 0;\n  if (Array.isArray(v)) return v.length > 0;\n  if (typeof v === 'object') return Object.keys(v).length > 0;\n  return true;\n}\nvar EXPECTED = {\n  arcgis_configs: 'array',\n  tc_configs:     'array',\n  pp_configs:     'array',\n  tak_settings:   'object',\n  ipaws_config:   'object'\n};\nvar fixed = [], initialized = [], quarantined = [];\nvar ts = new Date().toISOString().replace(/[:.]/g, '_');\nObject.keys(EXPECTED).forEach(function(k) {\n  var orig = global.get(k);\n  if (orig === undefined || orig === null) {\n    global.set(k, EXPECTED[k] === 'array' ? [] : {});\n    initialized.push(k);\n    return;\n  }\n  var n = _norm(orig);\n  var typeOk = EXPECTED[k] === 'array' ? Array.isArray(n)\n             : (typeof n === 'object' && !Array.isArray(n) && n !== null);\n  if (typeOk) {\n    if (n !== orig) {\n      global.set(k, n);\n      fixed.push(k + (Array.isArray(n) ? '(' + n.length + ')' : '(obj)'));\n    }\n    return;\n  }\n  // Type can't be coerced. NEVER silently wipe \u2014 quarantine the original first.\n  if (_isNonEmpty(orig)) {\n    var qkey = k + '_quarantine_' + ts;\n    global.set(qkey, orig);\n    quarantined.push(qkey);\n  }\n  global.set(k, EXPECTED[k] === 'array' ? [] : {});\n});\nif (fixed.length)       node.warn('Context auto-heal: normalized ' + fixed.join(', '));\nif (initialized.length) node.warn('Context auto-heal: initialized empty ' + initialized.join(', '));\nif (quarantined.length) node.warn('Context auto-heal: QUARANTINED unparseable values to ' + quarantined.join(', ') + ' \u2014 inspect via /context/global');\nif (!fixed.length && !initialized.length && !quarantined.length) node.warn('Context auto-heal: all keys clean');\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 640,
+    "y": 40,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "c_ui",
+    "type": "comment",
+    "z": "flow_arcgis_cfg",
+    "name": "\u2500\u2500 Configurator UI (/configurator) \u2500\u2500",
+    "info": "",
+    "x": 240,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "hi_ui",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "GET /configurator",
+    "url": "/configurator",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 170,
+    "y": 120,
+    "wires": [
+      [
+        "t_ui"
+      ]
+    ]
+  }
+]

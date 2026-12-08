@@ -1,0 +1,13 @@
+# Add this block to /etc/caddy/Caddyfile to obtain Let's Encrypt certs for Mumble.
+# After Caddy issues the cert, update docker-compose.yml to mount Caddy's cert path:
+#
+#   - /var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/mumble.gptakserver.net:/certs:ro
+#
+# Then run: sudo chmod -R g+rx /var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/mumble.gptakserver.net
+#           cd /home/dad/mumble-server && docker compose up -d
+#
+# Mumble uses its own protocol on port 64738 (not HTTP), so Caddy only provisions the TLS cert here.
+
+mumble.gptakserver.net {
+    respond "Grants Pass Mumble voice server — connect on port 64738" 200
+}

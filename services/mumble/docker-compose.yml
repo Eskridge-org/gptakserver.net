@@ -1,0 +1,61 @@
+services:
+  mumble:
+    image: mumblevoip/mumble-server:latest
+    container_name: mumble-server
+    restart: unless-stopped
+    ports:
+      - "64738:64738/tcp"
+      - "64738:64738/udp"
+    volumes:
+      - mumble-data:/data
+      - ./certs:/certs:ro
+    env_file:
+      - .env
+    environment:
+      MUMBLE_CONFIG_REGISTERNAME: "Grants Pass TAK Server"
+      MUMBLE_CONFIG_REGISTERURL: "https://gptakserver.net"
+      MUMBLE_CONFIG_WELCOMETEXT: "Welcome to Grants Pass Mumble Server (mumble.gptakserver.net)"
+      MUMBLE_CONFIG_USERS: "500"
+      MUMBLE_CONFIG_BANDWIDTH: "320000"
+      MUMBLE_CONFIG_SENDVERSION: "false"
+      MUMBLE_CONFIG_ALLOWHTML: "true"
+      MUMBLE_CONFIG_SSLCERT: "/certs/mumble.gptakserver.net.crt"
+      MUMBLE_CONFIG_SSLKEY: "/certs/mumble.gptakserver.net.key"
+    networks:
+      - mumble-net
+
+  # Streams YouTube live audio into the "Audio Feeds" channel.
+  # DISABLED by default (bandwidth) — only starts with profile "youtube-feed".
+  # Enable for fire/alerts:  docker compose --profile youtube-feed up -d youtube-feed
+  # Disable again:           docker compose --profile youtube-feed stop youtube-feed
+  # When enabling, remove " (disabled)" from MUMBLE_USER below.
+  youtube-feed:
+    build: ./youtube-feed
+    container_name: mumble-youtube-feed
+    profiles:
+      - youtube-feed
+    restart: "no"
+    depends_on:
+      - mumble
+    env_file:
+      - .env
+    environment:
+      MUMBLE_HOST: mumble
+      MUMBLE_PORT: "64738"
+      MUMBLE_USER: "KOBI NBC 5 YT Live Feed (disabled)"
+      # Server password from .env (MUMBLE_CONFIG_SERVER_PASSWORD)
+      MUMBLE_PASSWORD: "${MUMBLE_CONFIG_SERVER_PASSWORD}"
+      MUMBLE_CHANNEL: "Audio Feeds"
+      YOUTUBE_URL: "https://www.youtube.com/live/NLVy_jANaVo"
+      VOLUME: "1.0"
+      STEREO: "1"
+      RECONNECT_DELAY: "5"
+    networks:
+      - mumble-net
+
+networks:
+  mumble-net:
+    driver: bridge
+
+volumes:
+  mumble-data:

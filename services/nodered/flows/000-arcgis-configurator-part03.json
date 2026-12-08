@@ -1,0 +1,1573 @@
+[
+  {
+    "id": "ho_ui",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "text/html",
+      "cache-control": "no-cache, no-store, must-revalidate"
+    },
+    "x": 590,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "c_api",
+    "type": "comment",
+    "z": "flow_arcgis_cfg",
+    "name": "\u2500\u2500 ArcGIS Proxy APIs \u2500\u2500",
+    "info": "",
+    "x": 240,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "hi_svc",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/arcgis/service",
+    "url": "/arcgis-tak/arcgis/service",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 240,
+    "wires": [
+      [
+        "fn_svc"
+      ]
+    ]
+  },
+  {
+    "id": "fn_svc",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Build service URL",
+    "func": "const base = msg.payload.url.replace(/\\/+$/, '');\nmsg.url = base + '?f=json';\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 240,
+    "wires": [
+      [
+        "hr_svc"
+      ]
+    ]
+  },
+  {
+    "id": "hr_svc",
+    "type": "http request",
+    "z": "flow_arcgis_cfg",
+    "name": "GET service info",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 620,
+    "y": 240,
+    "wires": [
+      [
+        "fn_svc_parse"
+      ]
+    ]
+  },
+  {
+    "id": "fn_svc_parse",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Parse service",
+    "func": "if (msg.payload.error) {\n  msg.payload = { error: msg.payload.error.message || 'ArcGIS error' };\n} else {\n  msg.payload = {\n    layers: (msg.payload.layers || []).map(function(l) {\n      return { id: l.id, name: l.name, geometryType: l.geometryType || null };\n    })\n  };\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 810,
+    "y": 240,
+    "wires": [
+      [
+        "ho_svc"
+      ]
+    ]
+  },
+  {
+    "id": "ho_svc",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1000,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "hi_lyr",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/arcgis/layer",
+    "url": "/arcgis-tak/arcgis/layer",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 340,
+    "wires": [
+      [
+        "fn_lyr"
+      ]
+    ]
+  },
+  {
+    "id": "fn_lyr",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Build layer URL",
+    "func": "const base = msg.payload.url.replace(/\\/+$/, '');\nmsg.url = base + '/' + msg.payload.layerId + '?f=json';\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 340,
+    "wires": [
+      [
+        "hr_lyr"
+      ]
+    ]
+  },
+  {
+    "id": "hr_lyr",
+    "type": "http request",
+    "z": "flow_arcgis_cfg",
+    "name": "GET layer info",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 620,
+    "y": 340,
+    "wires": [
+      [
+        "fn_lyr_parse"
+      ]
+    ]
+  },
+  {
+    "id": "fn_lyr_parse",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Parse layer",
+    "func": "if (msg.payload.error) {\n  msg.payload = { error: msg.payload.error.message || 'ArcGIS error' };\n} else {\n  var _doms = {};\n  (msg.payload.fields || []).forEach(function(f) {\n    if (f.domain && f.domain.type === 'codedValue' && f.domain.codedValues) {\n      var _m = {};\n      f.domain.codedValues.forEach(function(cv) { _m[cv.code] = cv.name; });\n      _doms[f.name] = _m;\n    }\n  });\n  msg.payload = {\n    name: msg.payload.name,\n    geometryType: msg.payload.geometryType,\n    fields: (msg.payload.fields || []).map(function(f) {\n      return { name: f.name, type: f.type, alias: f.alias || f.name };\n    }),\n    domains: _doms\n  };\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 810,
+    "y": 340,
+    "wires": [
+      [
+        "ho_lyr"
+      ]
+    ]
+  },
+  {
+    "id": "ho_lyr",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1000,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "hi_smp",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/arcgis/sample",
+    "url": "/arcgis-tak/arcgis/sample",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 440,
+    "wires": [
+      [
+        "fn_smp"
+      ]
+    ]
+  },
+  {
+    "id": "fn_smp",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Build sample query URL",
+    "func": "const base = msg.payload.url.replace(/\\/+$/, '');\nconst lid  = msg.payload.layerId;\nmsg.url = base + '/' + lid + '/query?where=1%3D1&outFields=*&resultRecordCount=50&f=json';\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 440,
+    "wires": [
+      [
+        "hr_smp"
+      ]
+    ]
+  },
+  {
+    "id": "hr_smp",
+    "type": "http request",
+    "z": "flow_arcgis_cfg",
+    "name": "GET sample features",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 620,
+    "y": 440,
+    "wires": [
+      [
+        "fn_smp_parse"
+      ]
+    ]
+  },
+  {
+    "id": "fn_smp_parse",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Parse sample",
+    "func": "if (msg.payload.error) {\n  msg.payload = { error: msg.payload.error.message || 'ArcGIS error' };\n} else {\n  msg.payload = { features: (msg.payload.features || []).slice(0, 50) };\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 810,
+    "y": 440,
+    "wires": [
+      [
+        "ho_smp"
+      ]
+    ]
+  },
+  {
+    "id": "ho_smp",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1000,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "hi_dist",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/arcgis/distinct",
+    "url": "/arcgis-tak/arcgis/distinct",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 540,
+    "wires": [
+      [
+        "fn_dist"
+      ]
+    ]
+  },
+  {
+    "id": "fn_dist",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Build distinct query URL",
+    "func": "const base  = msg.payload.url.replace(/\\/+$/, '');\nconst lid   = msg.payload.layerId;\nconst field = encodeURIComponent(msg.payload.field);\nmsg.url = base + '/' + lid + '/query'\n  + '?where=1%3D1'\n  + '&outFields=' + field\n  + '&returnDistinctValues=true'\n  + '&orderByFields=' + field\n  + '&resultRecordCount=500'\n  + '&f=json';\nmsg._field = msg.payload.field;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 540,
+    "wires": [
+      [
+        "hr_dist"
+      ]
+    ]
+  },
+  {
+    "id": "hr_dist",
+    "type": "http request",
+    "z": "flow_arcgis_cfg",
+    "name": "GET distinct values",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 620,
+    "y": 540,
+    "wires": [
+      [
+        "fn_dist_parse"
+      ]
+    ]
+  },
+  {
+    "id": "fn_dist_parse",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Parse distinct",
+    "func": "if (msg.payload.error) {\n  msg.payload = { error: msg.payload.error.message || 'ArcGIS error' };\n} else {\n  var field = msg._field;\n  var vals = (msg.payload.features || []).map(function(f) {\n    return f.attributes[field];\n  });\n  msg.payload = { values: vals };\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 810,
+    "y": 540,
+    "wires": [
+      [
+        "ho_dist"
+      ]
+    ]
+  },
+  {
+    "id": "ho_dist",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1000,
+    "y": 540,
+    "wires": []
+  },
+  {
+    "id": "hi_kml_fetch",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/kml/fetch",
+    "url": "/arcgis-tak/kml/fetch",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 580,
+    "wires": [
+      [
+        "fn_kml_prep"
+      ]
+    ]
+  },
+  {
+    "id": "fn_kml_prep",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Set KML URL",
+    "func": "var u = String((msg.payload && msg.payload.url) || '').trim();\nif (!u) { msg.payload = { error: 'Missing url' }; return [null, msg]; }\nmsg._kmlStartUrl = u;\nmsg.url = u;\nmsg.method = 'GET';\nmsg.headers = { Accept: 'application/vnd.google-earth.kml+xml, application/xml, text/xml, */*' };\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 580,
+    "wires": [
+      [
+        "hr_kml_main"
+      ],
+      [
+        "ho_kml_fetch"
+      ]
+    ]
+  },
+  {
+    "id": "hr_kml_main",
+    "type": "http request",
+    "z": "flow_arcgis_cfg",
+    "name": "GET KML (outer)",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 600,
+    "y": 560,
+    "wires": [
+      [
+        "fn_kml_check_nl"
+      ]
+    ]
+  },
+  {
+    "id": "fn_kml_check_nl",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Check NetworkLink",
+    "func": "var sc = msg.statusCode || 200;\nif (sc >= 400) { msg.payload = { error: 'HTTP ' + sc }; return [null, msg]; }\nvar xml = msg.payload || '';\nvar nlm = xml.match(/<NetworkLink[^>]*>[\\s\\S]*?<\\/NetworkLink>/i);\nif (nlm) {\n  var hm = nlm[0].match(/<href[^>]*>([\\s\\S]*?)<\\/href>/i);\n  var href = hm ? hm[1].replace(/<[^>]+>/g,'').trim() : '';\n  if (href) {\n    var base = msg._kmlStartUrl || '';\n    if (/^https?:\\/\\//i.test(href)) { msg.url = href; }\n    else if (href.indexOf('//') === 0) { msg.url = (base.match(/^https?:/i) || ['http:'])[0] + href; }\n    else { try { msg.url = new URL(href, base).href; } catch(e) { msg.url = href; } }\n    msg.method = 'GET';\n    msg.headers = { Accept: 'application/vnd.google-earth.kml+xml, application/xml, text/xml, */*' };\n    msg.payload = null;\n    return [msg, null, null];\n  }\n}\nreturn [null, msg, null];",
+    "outputs": 3,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 800,
+    "y": 560,
+    "wires": [
+      [
+        "hr_kml_inner"
+      ],
+      [
+        "fn_kml_parse"
+      ],
+      [
+        "ho_kml_fetch"
+      ]
+    ]
+  },
+  {
+    "id": "hr_kml_inner",
+    "type": "http request",
+    "z": "flow_arcgis_cfg",
+    "name": "GET KML (inner NetworkLink)",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 1020,
+    "y": 540,
+    "wires": [
+      [
+        "fn_kml_parse"
+      ]
+    ]
+  },
+  {
+    "id": "fn_kml_parse",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Parse KML \u2192 attribute keys",
+    "func": "var sc = msg.statusCode || 200;\nif (sc >= 400) { msg.payload = { error: 'HTTP ' + sc }; return msg; }\nvar xml = typeof msg.payload === 'string' ? msg.payload\n  : (Buffer.isBuffer(msg.payload) ? msg.payload.toString('utf8') : String(msg.payload || ''));\nfunction decodeXmlText(s) {\n  if (!s) return '';\n  return String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')\n    .replace(/&quot;/g,'\"').replace(/&#39;/g,\"'\").replace(/&nbsp;/g,' ').trim();\n}\nfunction parseHtmlAttrTable(html) {\n  var out = {};\n  if (!html || html.indexOf('<td') < 0) return out;\n  var re = /<td[^>]*>([\\s\\S]*?)<\\/td>\\s*<td[^>]*>([\\s\\S]*?)<\\/td>/gi;\n  var m;\n  while ((m = re.exec(html)) !== null) {\n    var k = decodeXmlText(m[1].replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').trim());\n    var v = decodeXmlText(m[2].replace(/<[^>]+>/g,'').trim());\n    if (/^<Null>$/i.test(v)) v = '';\n    if (k) out[k] = v;\n  }\n  return out;\n}\nfunction parseExtData(block) {\n  var out = {};\n  var em = block.match(/<ExtendedData[^>]*>([\\s\\S]*?)<\\/ExtendedData>/i);\n  if (!em) return out;\n  var inner = em[1];\n  var re = /<SimpleData[^>]*name=[\"']([^\"']*)[\"'][^>]*>([\\s\\S]*?)<\\/SimpleData>/gi;\n  var m;\n  while ((m = re.exec(inner)) !== null) { var k=decodeXmlText(m[1]),v=decodeXmlText(m[2].replace(/<[^>]+>/g,'')); if(k) out[k]=v; }\n  re = /<Data[^>]*name=[\"']([^\"']*)[\"'][^>]*>[\\s\\S]*?<value>([\\s\\S]*?)<\\/value>/gi;\n  while ((m = re.exec(inner)) !== null) { var k2=decodeXmlText(m[1]),v2=decodeXmlText(m[2].replace(/<[^>]+>/g,'')); if(k2) out[k2]=v2; }\n  return out;\n}\nvar keyObj = {}; var samples = []; var nGeo = 0; var totalPm = 0;\nvar re = /<Placemark([^>]*)>([\\s\\S]*?)<\\/Placemark>/gi; var m;\nwhile ((m = re.exec(xml)) !== null) { totalPm++; }\nre = /<Placemark([^>]*)>([\\s\\S]*?)<\\/Placemark>/gi;\nwhile ((m = re.exec(xml)) !== null && nGeo < 20) {\n  var block = m[2];\n  var hasGeo = /<Point[^>]*>/i.test(block)||/<Polygon[^>]*>/i.test(block)||/<LineString[^>]*>/i.test(block);\n  if (!hasGeo) continue;\n  var nm = block.match(/<name[^>]*>([\\s\\S]*?)<\\/name>/i);\n  var pmName = nm ? nm[1].replace(/<[^>]+>/g,'').trim() : 'Placemark';\n  var dm = block.match(/<description[^>]*>([\\s\\S]*?)<\\/description>/i);\n  var descRaw = dm ? dm[1] : '';\n  var ext = parseExtData(block);\n  var tbl = parseHtmlAttrTable(descRaw);\n  var attrs = {}; var k;\n  for (k in ext) attrs[k] = ext[k];\n  for (k in tbl) attrs[k] = tbl[k];\n  attrs.name = pmName; attrs.OBJECTID = nGeo;\n  if (!attrs.description) attrs.description = descRaw.replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ').trim();\n  Object.keys(attrs).forEach(function(k){ keyObj[k]=true; });\n  if (samples.length < 15) samples.push(attrs);\n  nGeo++;\n}\nif (nGeo === 0) { msg.payload = { error: 'No placemarks with geometry found in KML' }; return msg; }\nvar keys = Object.keys(keyObj).sort();\nmsg.payload = { ok: true, keys: keys, sample: samples[0]||{}, samples: samples, placemarksWithGeometry: nGeo, placemarkTags: totalPm };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1020,
+    "y": 600,
+    "wires": [
+      [
+        "ho_kml_fetch"
+      ]
+    ]
+  },
+  {
+    "id": "ho_kml_fetch",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1220,
+    "y": 580,
+    "wires": []
+  },
+  {
+    "id": "c_save",
+    "type": "comment",
+    "z": "flow_arcgis_cfg",
+    "name": "\u2500\u2500 Config Save \u2500\u2500",
+    "info": "",
+    "x": 240,
+    "y": 620,
+    "wires": []
+  },
+  {
+    "id": "hi_save",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/config/save",
+    "url": "/arcgis-tak/config/save",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 660,
+    "wires": [
+      [
+        "fn_save"
+      ]
+    ]
+  },
+  {
+    "id": "fn_save",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Save to global context",
+    "func": "function _coerceArr(_v) {\n  if (_v && typeof _v === 'object' && !Array.isArray(_v) && 'msg' in _v) {\n    var _m = _v.msg;\n    if (typeof _m === 'string') { try { _v = JSON.parse(_m); } catch(_e) { _v = []; } }\n    else _v = _m;\n  }\n  if (typeof _v === 'string') { try { _v = JSON.parse(_v); } catch(_e) { _v = []; } }\n  return Array.isArray(_v) ? _v : [];\n}\nvar config  = msg.payload;\nvar configs = _coerceArr(global.get('arcgis_configs'));\nvar idx = configs.findIndex(function(c) {\n  if (config.sourceType === 'faa_tfr') return c.configName === config.configName && c.sourceType === 'faa_tfr';\n  if (config.sourceType === 'kml') return c.configName === config.configName && c.sourceType === 'kml';\n  return c.source && config.source && c.source.serviceUrl === config.source.serviceUrl\n      && c.source.layerId === config.source.layerId;\n});\nif (idx >= 0) { configs[idx] = config; }\nelse           { configs.push(config); }\nglobal.set('arcgis_configs', configs);\ntry {\n  function _parseForSnap(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\n  var _snap = {\n    timestamp:         new Date().toISOString(),\n    arcgis_configs:    _parseForSnap(global.get('arcgis_configs'))    || [],\n    tc_configs:        _parseForSnap(global.get('tc_configs'))        || [],\n    tak_settings:      _parseForSnap(global.get('tak_settings'))      || {},\n    ipaws_config:      _parseForSnap(global.get('ipaws_config'))      || {},\n    pp_configs:        _parseForSnap(global.get('pp_configs'))        || []\n  };\n  // Keep rolling list of up to 10 snapshots in context (no fs required)\n  var _hist = global.get('ctx_backups') || [];\n  if (!Array.isArray(_hist)) _hist = [];\n  _hist.unshift(_snap);\n  if (_hist.length > 10) _hist = _hist.slice(0, 10);\n  global.set('ctx_backups', _hist);\n  // ALSO write the freshest snapshot to the FILESYSTEM (/data/config-backups/latest.json).\n  // ctx_backups lives in global context, so it is wiped along with everything else on a\n  // memory-only context, a full-deploy reset, or a container restart \u2014 which is exactly how\n  // a just-saved config (e.g. a new feed) could end up present as an engine tab but missing\n  // from the Configurator. The on-disk copy survives all of those, and is what Auto-Restore\n  // and Emergency Restore read back. Written synchronously so it is durable before the\n  // client triggers the engine-tab redeploy. (Fixed v0.9.50.)\n  try { var _fsB = global.get('fs'); if (_fsB) { _fsB.mkdirSync('/data/config-backups', { recursive: true }); _fsB.writeFileSync('/data/config-backups/latest.json', JSON.stringify(_snap, null, 2)); } } catch(_fe) { node.warn('latest.json write failed: '+_fe.message); }\n} catch(_be) { node.warn('Config backup failed: '+_be.message); }\n\nvar certUser = (config.streamCertUser || '').trim();\nif (certUser) {\n  try {\n  var fs = global.get('fs') || require('fs');\n    var pem = '/certs/' + certUser + '.pem';\n    var key = '/certs/' + certUser + '.key';\n    if (fs.existsSync(pem)) fs.chmodSync(pem, 0o644);\n    if (fs.existsSync(key)) fs.chmodSync(key, 0o644);\n    node.warn('Cert permissions fixed for ' + certUser);\n  } catch(e) { node.warn('chmod failed: ' + e.message); }\n}\nmsg.payload = { ok: true, configCount: configs.length };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 660,
+    "wires": [
+      [
+        "ho_save"
+      ]
+    ]
+  },
+  {
+    "id": "ho_save",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 640,
+    "y": 660,
+    "wires": []
+  },
+  {
+    "id": "hi_saveall",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/config/save-all",
+    "url": "/arcgis-tak/config/save-all",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 700,
+    "wires": [
+      [
+        "fn_saveall"
+      ]
+    ]
+  },
+  {
+    "id": "fn_saveall",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Replace all configs",
+    "func": "global.set('arcgis_configs', msg.payload.configs || []);\ntry {\n  function _parseForSnap(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\n  var _snap = {\n    timestamp:         new Date().toISOString(),\n    arcgis_configs:    _parseForSnap(global.get('arcgis_configs'))    || [],\n    tc_configs:        _parseForSnap(global.get('tc_configs'))        || [],\n    tak_settings:      _parseForSnap(global.get('tak_settings'))      || {},\n    ipaws_config:      _parseForSnap(global.get('ipaws_config'))      || {},\n    pp_configs:        _parseForSnap(global.get('pp_configs'))        || []\n  };\n  // Keep rolling list of up to 10 snapshots in context (no fs required)\n  var _hist = global.get('ctx_backups') || [];\n  if (!Array.isArray(_hist)) _hist = [];\n  _hist.unshift(_snap);\n  if (_hist.length > 10) _hist = _hist.slice(0, 10);\n  global.set('ctx_backups', _hist);\n  // ALSO write the freshest snapshot to the FILESYSTEM (/data/config-backups/latest.json).\n  // ctx_backups lives in global context, so it is wiped along with everything else on a\n  // memory-only context, a full-deploy reset, or a container restart \u2014 which is exactly how\n  // a just-saved config (e.g. a new feed) could end up present as an engine tab but missing\n  // from the Configurator. The on-disk copy survives all of those, and is what Auto-Restore\n  // and Emergency Restore read back. Written synchronously so it is durable before the\n  // client triggers the engine-tab redeploy. (Fixed v0.9.50.)\n  try { var _fsB = global.get('fs'); if (_fsB) { _fsB.mkdirSync('/data/config-backups', { recursive: true }); _fsB.writeFileSync('/data/config-backups/latest.json', JSON.stringify(_snap, null, 2)); } } catch(_fe) { node.warn('latest.json write failed: '+_fe.message); }\n} catch(_be) { node.warn('Config backup failed: '+_be.message); }\n\nmsg.payload = { ok: true };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 700,
+    "wires": [
+      [
+        "ho_saveall"
+      ]
+    ]
+  },
+  {
+    "id": "ho_saveall",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 640,
+    "y": 700,
+    "wires": []
+  },
+  {
+    "id": "hi_load",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "GET /arcgis-tak/config/load",
+    "url": "/arcgis-tak/config/load",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 740,
+    "wires": [
+      [
+        "fn_load"
+      ]
+    ]
+  },
+  {
+    "id": "fn_load",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Load from global context",
+    "func": "var _raw = global.get('arcgis_configs');\nif (_raw && typeof _raw === 'object' && !Array.isArray(_raw) && 'msg' in _raw) { try { _raw = JSON.parse(_raw.msg); } catch(e) { _raw = []; } }\nif (typeof _raw === 'string') { try { _raw = JSON.parse(_raw); } catch(e) { _raw = []; } }\nvar configs = (Array.isArray(_raw) ? _raw : null) || [];\nmsg.payload = { configs: configs };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 740,
+    "wires": [
+      [
+        "ho_load"
+      ]
+    ]
+  },
+  {
+    "id": "ho_load",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 640,
+    "y": 740,
+    "wires": []
+  },
+  {
+    "id": "c_tak",
+    "type": "comment",
+    "z": "flow_arcgis_cfg",
+    "name": "\u2500\u2500 TAK Settings \u2500\u2500",
+    "info": "",
+    "x": 240,
+    "y": 820,
+    "wires": []
+  },
+  {
+    "id": "hi_tak_save",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/tak-settings/save",
+    "url": "/arcgis-tak/tak-settings/save",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 220,
+    "y": 860,
+    "wires": [
+      [
+        "fn_tak_save"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tak_save",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Save TAK settings",
+    "func": "global.set('tak_settings', msg.payload);\ntry {\n  function _parseForSnap(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\n  var _snap = {\n    timestamp:         new Date().toISOString(),\n    arcgis_configs:    _parseForSnap(global.get('arcgis_configs'))    || [],\n    tc_configs:        _parseForSnap(global.get('tc_configs'))        || [],\n    tak_settings:      _parseForSnap(global.get('tak_settings'))      || {},\n    ipaws_config:      _parseForSnap(global.get('ipaws_config'))      || {},\n    pp_configs:        _parseForSnap(global.get('pp_configs'))        || []\n  };\n  // Keep rolling list of up to 10 snapshots in context (no fs required)\n  var _hist = global.get('ctx_backups') || [];\n  if (!Array.isArray(_hist)) _hist = [];\n  _hist.unshift(_snap);\n  if (_hist.length > 10) _hist = _hist.slice(0, 10);\n  global.set('ctx_backups', _hist);\n  // ALSO write the freshest snapshot to the FILESYSTEM (/data/config-backups/latest.json).\n  // ctx_backups lives in global context, so it is wiped along with everything else on a\n  // memory-only context, a full-deploy reset, or a container restart \u2014 which is exactly how\n  // a just-saved config (e.g. a new feed) could end up present as an engine tab but missing\n  // from the Configurator. The on-disk copy survives all of those, and is what Auto-Restore\n  // and Emergency Restore read back. Written synchronously so it is durable before the\n  // client triggers the engine-tab redeploy. (Fixed v0.9.50.)\n  try { var _fsB = global.get('fs'); if (_fsB) { _fsB.mkdirSync('/data/config-backups', { recursive: true }); _fsB.writeFileSync('/data/config-backups/latest.json', JSON.stringify(_snap, null, 2)); } } catch(_fe) { node.warn('latest.json write failed: '+_fe.message); }\n} catch(_be) { node.warn('Config backup failed: '+_be.message); }\n\nmsg.payload = { ok: true };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 860,
+    "wires": [
+      [
+        "ho_tak_save"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tak_save",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 640,
+    "y": 860,
+    "wires": []
+  },
+  {
+    "id": "hi_tak_load",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "GET /arcgis-tak/tak-settings/load",
+    "url": "/arcgis-tak/tak-settings/load",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 220,
+    "y": 900,
+    "wires": [
+      [
+        "fn_tak_load"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tak_load",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Load TAK settings",
+    "func": "msg.payload = { settings: global.get('tak_settings') || {} };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 900,
+    "wires": [
+      [
+        "ho_tak_load"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tak_load",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 640,
+    "y": 900,
+    "wires": []
+  },
+  {
+    "id": "c_tc",
+    "type": "comment",
+    "z": "flow_arcgis_cfg",
+    "name": "\u2500\u2500 Tablet Command Config \u2500\u2500",
+    "info": "",
+    "x": 260,
+    "y": 960,
+    "wires": []
+  },
+  {
+    "id": "hi_tc_save",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /tc/config/save",
+    "url": "/tc/config/save",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1000,
+    "wires": [
+      [
+        "fn_tc_save"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_save",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Save TC config",
+    "func": "function _coerceArr(_v) {\n  if (_v && typeof _v === 'object' && !Array.isArray(_v) && 'msg' in _v) {\n    var _m = _v.msg;\n    if (typeof _m === 'string') { try { _v = JSON.parse(_m); } catch(_e) { _v = []; } }\n    else _v = _m;\n  }\n  if (typeof _v === 'string') { try { _v = JSON.parse(_v); } catch(_e) { _v = []; } }\n  return Array.isArray(_v) ? _v : [];\n}\nvar cfg = msg.payload || {};\nif (!cfg.id) { msg.payload = { ok:false, error:'missing id' }; return msg; }\nvar configs = _coerceArr(global.get('tc_configs'));\nvar idx = configs.findIndex(function(c){ return c.id === cfg.id; });\nif (idx >= 0) { configs[idx] = cfg; } else { configs.push(cfg); }\nglobal.set('tc_configs', configs);\ntry {\n  function _parseForSnap(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\n  var _snap = {\n    timestamp:         new Date().toISOString(),\n    arcgis_configs:    _parseForSnap(global.get('arcgis_configs'))    || [],\n    tc_configs:        _parseForSnap(global.get('tc_configs'))        || [],\n    tak_settings:      _parseForSnap(global.get('tak_settings'))      || {},\n    ipaws_config:      _parseForSnap(global.get('ipaws_config'))      || {},\n    pp_configs:        _parseForSnap(global.get('pp_configs'))        || []\n  };\n  // Keep rolling list of up to 10 snapshots in context (no fs required)\n  var _hist = global.get('ctx_backups') || [];\n  if (!Array.isArray(_hist)) _hist = [];\n  _hist.unshift(_snap);\n  if (_hist.length > 10) _hist = _hist.slice(0, 10);\n  global.set('ctx_backups', _hist);\n  // ALSO write the freshest snapshot to the FILESYSTEM (/data/config-backups/latest.json).\n  // ctx_backups lives in global context, so it is wiped along with everything else on a\n  // memory-only context, a full-deploy reset, or a container restart \u2014 which is exactly how\n  // a just-saved config (e.g. a new feed) could end up present as an engine tab but missing\n  // from the Configurator. The on-disk copy survives all of those, and is what Auto-Restore\n  // and Emergency Restore read back. Written synchronously so it is durable before the\n  // client triggers the engine-tab redeploy. (Fixed v0.9.50.)\n  try { var _fsB = global.get('fs'); if (_fsB) { _fsB.mkdirSync('/data/config-backups', { recursive: true }); _fsB.writeFileSync('/data/config-backups/latest.json', JSON.stringify(_snap, null, 2)); } } catch(_fe) { node.warn('latest.json write failed: '+_fe.message); }\n} catch(_be) { node.warn('Config backup failed: '+_be.message); }\n\nmsg.payload = { ok: true, configCount: configs.length };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1000,
+    "wires": [
+      [
+        "ho_tc_save"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tc_save",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1000,
+    "wires": []
+  },
+  {
+    "id": "hi_tc_delete",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /tc/config/delete",
+    "url": "/tc/config/delete",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1040,
+    "wires": [
+      [
+        "fn_tc_delete"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_delete",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Delete TC config",
+    "func": "function _coerceArr(_v) {\n  if (_v && typeof _v === 'object' && !Array.isArray(_v) && 'msg' in _v) {\n    var _m = _v.msg;\n    if (typeof _m === 'string') { try { _v = JSON.parse(_m); } catch(_e) { _v = []; } }\n    else _v = _m;\n  }\n  if (typeof _v === 'string') { try { _v = JSON.parse(_v); } catch(_e) { _v = []; } }\n  return Array.isArray(_v) ? _v : [];\n}\nvar id = (msg.payload||{}).id;\nif (!id) { msg.payload = { ok:false, error:'missing id' }; return msg; }\nvar configs = _coerceArr(global.get('tc_configs')).filter(function(c){ return c.id !== id; });\nglobal.set('tc_configs', configs);\nglobal.set('tc_units_'+id, null);\ntry {\n  function _parseForSnap(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\n  var _snap = {\n    timestamp:         new Date().toISOString(),\n    arcgis_configs:    _parseForSnap(global.get('arcgis_configs'))    || [],\n    tc_configs:        _parseForSnap(global.get('tc_configs'))        || [],\n    tak_settings:      _parseForSnap(global.get('tak_settings'))      || {},\n    ipaws_config:      _parseForSnap(global.get('ipaws_config'))      || {},\n    pp_configs:        _parseForSnap(global.get('pp_configs'))        || []\n  };\n  // Keep rolling list of up to 10 snapshots in context (no fs required)\n  var _hist = global.get('ctx_backups') || [];\n  if (!Array.isArray(_hist)) _hist = [];\n  _hist.unshift(_snap);\n  if (_hist.length > 10) _hist = _hist.slice(0, 10);\n  global.set('ctx_backups', _hist);\n  // ALSO write the freshest snapshot to the FILESYSTEM (/data/config-backups/latest.json).\n  // ctx_backups lives in global context, so it is wiped along with everything else on a\n  // memory-only context, a full-deploy reset, or a container restart \u2014 which is exactly how\n  // a just-saved config (e.g. a new feed) could end up present as an engine tab but missing\n  // from the Configurator. The on-disk copy survives all of those, and is what Auto-Restore\n  // and Emergency Restore read back. Written synchronously so it is durable before the\n  // client triggers the engine-tab redeploy. (Fixed v0.9.50.)\n  try { var _fsB = global.get('fs'); if (_fsB) { _fsB.mkdirSync('/data/config-backups', { recursive: true }); _fsB.writeFileSync('/data/config-backups/latest.json', JSON.stringify(_snap, null, 2)); } } catch(_fe) { node.warn('latest.json write failed: '+_fe.message); }\n} catch(_be) { node.warn('Config backup failed: '+_be.message); }\n\nmsg.payload = { ok: true };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1040,
+    "wires": [
+      [
+        "ho_tc_delete"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tc_delete",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1040,
+    "wires": []
+  },
+  {
+    "id": "hi_tc_load",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "GET /tc/config/load",
+    "url": "/tc/config/load",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1080,
+    "wires": [
+      [
+        "fn_tc_load"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_load",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Load TC configs",
+    "func": "var _raw = global.get('tc_configs');\nif (_raw && typeof _raw === 'object' && !Array.isArray(_raw) && 'msg' in _raw) { try { _raw = JSON.parse(_raw.msg); } catch(e) { _raw = []; } }\nif (typeof _raw === 'string') { try { _raw = JSON.parse(_raw); } catch(e) { _raw = []; } }\nvar configs = (Array.isArray(_raw) ? _raw : null) || [];\nmsg.payload = { configs: configs, _ctx_type: typeof global.get('tc_configs') };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1080,
+    "wires": [
+      [
+        "ho_tc_load"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tc_load",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1080,
+    "wires": []
+  },
+  {
+    "id": "hi_tc_units_save",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /tc/units/save",
+    "url": "/tc/units/save",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1120,
+    "wires": [
+      [
+        "fn_tc_units_save"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_units_save",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Save TC known units",
+    "func": "var id    = (msg.payload||{}).id;\nvar units = (msg.payload||{}).units || {};\nif (!id) { msg.payload = { ok:false, error:'missing id' }; return msg; }\nglobal.set('tc_units_'+id, units);\nmsg.payload = { ok: true, count: Object.keys(units).length };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1120,
+    "wires": [
+      [
+        "ho_tc_units_save"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tc_units_save",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1120,
+    "wires": []
+  },
+  {
+    "id": "hi_tc_units_load",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "GET /tc/units/load",
+    "url": "/tc/units/load",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1160,
+    "wires": [
+      [
+        "fn_tc_units_load"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_units_load",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Load TC known units",
+    "func": "var id = msg.req && msg.req.query && msg.req.query.id;\nvar units = id ? (global.get('tc_units_'+id) || {}) : {};\nmsg.payload = { units: units };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1160,
+    "wires": [
+      [
+        "ho_tc_units_load"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tc_units_load",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1160,
+    "wires": []
+  },
+  {
+    "id": "hi_tc_feed_snapshot",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /tc/feed/snapshot",
+    "url": "/tc/feed/snapshot",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1200,
+    "wires": [
+      [
+        "fn_tc_feed_snapshot"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_feed_snapshot",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "TC live feed \u2192 CSV template",
+    "func": "function tcCotType(r) {\n  r = (r||'').toUpperCase().replace(/\\s+/g,'');\n  if (/^E\\d|^ENG/.test(r))                       return 'a-f-G-E-V-C'; // Engine\n  if (/^(T|TRK|LAD|TK)\\d/.test(r))               return 'a-f-G-E-V-C'; // Truck/Ladder\n  if (/^(M|MED|AMB|ALS|BLS)\\d/.test(r))          return 'a-f-G-E-V-M'; // Medical\n  if (/^(BC|BAT|CHIEF|AC|DC|DIV|CMD)/.test(r))    return 'a-f-G-E-V-C'; // Chief/Command\n  if (/^(H|HELO|AIR|HT|CHP)\\d/.test(r))          return 'a-f-A-C-H';   // Helicopter\n  if (/^(WT|WAT|WATER)\\d/.test(r))               return 'a-f-G-E-V-C'; // Water Tender\n  if (/^(RES|RESCUE|SQ|SQUAD)\\d/.test(r))        return 'a-f-G-E-V-C'; // Rescue/Squad\n  if (/^(HAZ|HM)\\d/.test(r))                     return 'a-f-G-E-V-C'; // Hazmat\n  return 'a-f-G-E-V-C'; // default: friendly ground vehicle\n}\nfunction tcDefaultIconset(ct) {\n  if (ct === 'a-f-G-E-V-M') return '6d781afb-89a6-4c07-b2b9-a89748b6a38f/Service/emergency.png';\n  if (ct === 'a-f-A-C-H') return '';\n  return '6d781afb-89a6-4c07-b2b9-a89748b6a38f/Service/firebrigade.png';\n}\n\nvar body = msg.payload || {};\nvar agencyUrl = (body.agencyUrl || '').trim();\nif (!agencyUrl) { msg.payload = { ok:false, error:\"agencyUrl required\" }; return msg; }\nvar parsed;\ntry { parsed = new URL(agencyUrl); } catch (e) { msg.payload = { ok:false, error:\"invalid URL\" }; return msg; }\nif (parsed.protocol !== 'https:') { msg.payload = { ok:false, error:'https only' }; return msg; }\nif (!/tabletcommand\\.com$/i.test(parsed.hostname)) { msg.payload = { ok:false, error:'hostname must end with tabletcommand.com' }; return msg; }\nvar base = agencyUrl.replace(/\\/+$/, '');\nvar qurl = base + '/0/query?where=1%3D1&outFields=*&returnGeometry=false&f=json';\nvar https = global.get('nodeHttps');\nif (!https) { msg.payload = { ok:false, error:\"nodeHttps missing in Node-RED functionGlobalContext\" }; return msg; }\nhttps.get(qurl, { headers: { 'User-Agent': 'infra-TAK/tc-feed-snapshot' } }, function (res) {\n  var chunks = [];\n  res.on('data', function (d) { chunks.push(d); });\n  res.on('end', function () {\n    try {\n      var txt = Buffer.concat(chunks).toString('utf8');\n      var data = JSON.parse(txt);\n      if (res.statusCode !== 200) { msg.payload = { ok:false, error:'HTTP '+res.statusCode, body: txt.slice(0,500) }; return node.send(msg); }\n      var feats = data.features || [];\n      function escCell(s) {\n        s = String(s == null ? '' : s);\n        if (/[\",\\n\\r]/.test(s)) return '\"' + s.replace(/\"/g,'\"\"') + '\"';\n        return s;\n      }\n      var lines = ['radioName,callsign,cotType,iconsetpath'];\n      var seen = {};\n      feats.forEach(function (f) {\n        var a = f.attributes || {};\n        var radio = (a.radioName || '').trim();\n        if (!radio || seen[radio]) return;\n        seen[radio] = true;\n        var ct = tcCotType(radio);\n        var ic = tcDefaultIconset(ct);\n        lines.push([escCell(radio), escCell(radio), escCell(ct), escCell(ic)].join(','));\n      });\n      msg.payload = { ok:true, count: Object.keys(seen).length, csv: lines.join('\\n') };\n    } catch (e) {\n      msg.payload = { ok:false, error: e.message };\n    }\n    node.send(msg);\n  });\n}).on('error', function (e) {\n  msg.payload = { ok:false, error: e.message };\n  node.send(msg);\n});\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1200,
+    "wires": [
+      [
+        "ho_tc_feed_snapshot"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tc_feed_snapshot",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1200,
+    "wires": []
+  },
+  {
+    "id": "hi_tc_test",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /tc/config/test",
+    "url": "/tc/config/test",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1215,
+    "wires": [
+      [
+        "fn_tc_test_build"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_test_build",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Build TC test URL",
+    "func": "var body = msg.payload || {};\nvar agencyUrl = (body.agencyUrl || '').trim().replace(/\\/+$/, '');\nif (!agencyUrl) {\n  msg.payload = { ok: false, error: 'No URL provided' };\n  msg._tcTestSkip = true;\n  return msg;\n}\nmsg._tcTestOriginReq = msg.req;\nmsg._tcTestOriginRes = msg.res;\nmsg.url = agencyUrl + '/0?f=json';\nmsg.method = 'GET';\nmsg.headers = { 'User-Agent': 'infra-TAK/tc-test', 'Accept': 'application/json' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 1215,
+    "wires": [
+      [
+        "http_tc_test"
+      ]
+    ]
+  },
+  {
+    "id": "http_tc_test",
+    "type": "http request",
+    "z": "flow_arcgis_cfg",
+    "name": "GET TC layer info",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderror": false,
+    "headers": [],
+    "x": 620,
+    "y": 1215,
+    "wires": [
+      [
+        "fn_tc_test_parse"
+      ]
+    ]
+  },
+  {
+    "id": "fn_tc_test_parse",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Parse TC test result",
+    "func": "if (msg._tcTestSkip) { return msg; }\nvar d = msg.payload || {};\nvar sc = msg.statusCode || 200;\nif (d.error) {\n  msg.payload = { ok: false, error: 'Service error: ' + (d.error.message || JSON.stringify(d.error)) };\n} else if (sc >= 400) {\n  msg.payload = { ok: false, error: 'HTTP ' + sc };\n} else {\n  // Extract field names from layer metadata (for remarks picker)\n  var SKIP = ['Shape__Area','Shape__Length','Shape_Area','Shape_Length','objectid','OBJECTID','GlobalID','globalid'];\n  var fields = (d.fields || []).map(function(f){ return { key: f.name, label: f.alias || f.name }; })\n    .filter(function(f){ return SKIP.indexOf(f.key) === -1 && f.key.toLowerCase() !== 'shape'; });\n  msg.payload = {\n    ok: true,\n    name: d.name || d.serviceName || 'Feature Layer',\n    type: d.geometryType || d.type || '',\n    status: sc,\n    fields: fields\n  };\n}\nmsg.req = msg._tcTestOriginReq;\nmsg.res = msg._tcTestOriginRes;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 820,
+    "y": 1215,
+    "wires": [
+      [
+        "ho_tc_test"
+      ]
+    ]
+  },
+  {
+    "id": "ho_tc_test",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 1020,
+    "y": 1215,
+    "wires": []
+  },
+  {
+    "id": "c_backups",
+    "type": "comment",
+    "z": "flow_arcgis_cfg",
+    "name": "\u2500\u2500 Config Backups \u2500\u2500",
+    "info": "",
+    "x": 260,
+    "y": 1220,
+    "wires": []
+  },
+  {
+    "id": "hi_cfg_bk_list",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "GET /config/backups",
+    "url": "/config/backups",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1260,
+    "wires": [
+      [
+        "fn_cfg_bk_list"
+      ]
+    ]
+  },
+  {
+    "id": "fn_cfg_bk_list",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "List config backups",
+    "func": "function _pc(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\nfunction _snapInfo(d, filename) {\n  var ac=_pc(d.arcgis_configs); if(!Array.isArray(ac)) ac=[];\n  var tc=_pc(d.tc_configs);     if(!Array.isArray(tc)) tc=[];\n  return { filename: filename, timestamp: d.timestamp||null,\n    arcgis_count: ac.filter(function(c){return c.sourceType==='arcgis'||!c.sourceType;}).length,\n    tfr_count:    ac.filter(function(c){return c.sourceType==='faa_tfr';}).length,\n    kml_count:    ac.filter(function(c){return c.sourceType==='kml';}).length,\n    tc_count: tc.length,\n    has_tak: !!(d.tak_settings && Object.keys(d.tak_settings||{}).length),\n    has_ipaws: !!(d.ipaws_config && d.ipaws_config.activated),\n    has_pulsepoint: !!(d.pp_configs && Array.isArray(d.pp_configs) && d.pp_configs.some(function(c){return c.activated;})) };\n}\nvar backups = [];\n// Primary: context-stored snapshots (no fs needed)\ntry {\n  var _hist = global.get('ctx_backups') || [];\n  if (!Array.isArray(_hist)) _hist = [];\n  _hist.forEach(function(snap, i) {\n    try { backups.push(_snapInfo(snap, 'ctx:' + i)); } catch(e) {}\n  });\n} catch(e) {}\n// Secondary: filesystem backups (if available)\ntry {\n  var _fs = global.get('fs');\n  if (_fs) {\n    var _bd = '/data/config-backups';\n    if (_fs.existsSync(_bd)) {\n      var files = _fs.readdirSync(_bd).filter(function(f){ return f==='latest.json'||f.startsWith('backup_'); }).sort().reverse();\n      files.forEach(function(f) {\n        try { var d=JSON.parse(_fs.readFileSync(_bd+'/'+f,'utf8')); backups.push(_snapInfo(d,'fs:'+f)); } catch(e) {}\n      });\n    }\n  }\n} catch(e) {}\nmsg.payload = { backups: backups };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1260,
+    "wires": [
+      [
+        "ho_cfg_bk_list"
+      ]
+    ]
+  },
+  {
+    "id": "ho_cfg_bk_list",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1260,
+    "wires": []
+  },
+  {
+    "id": "hi_cfg_restore",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /config/restore",
+    "url": "/config/restore",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1300,
+    "wires": [
+      [
+        "fn_cfg_restore"
+      ]
+    ]
+  },
+  {
+    "id": "fn_cfg_restore",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Restore from backup",
+    "func": "function _pc(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\nvar filename = (msg.payload||{}).filename;\nif (!filename) { msg.payload = { ok:false, error:'missing filename' }; return msg; }\ntry {\n  var d;\n  if (filename.indexOf('ctx:') === 0) {\n    // Restore from context-stored snapshot\n    var idx = parseInt(filename.slice(4), 10);\n    var _hist = global.get('ctx_backups') || [];\n    if (!Array.isArray(_hist) || !_hist[idx]) { msg.payload={ok:false,error:'backup index not found'}; return msg; }\n    d = _hist[idx];\n  } else {\n    // Restore from filesystem backup\n    var fn2 = filename.indexOf('fs:') === 0 ? filename.slice(3) : filename;\n    if (fn2.indexOf('/') >= 0 || fn2.indexOf('..') >= 0) { msg.payload={ok:false,error:'invalid filename'}; return msg; }\n    var _fs = global.get('fs');\n    if (!_fs) { msg.payload={ok:false,error:'fs not available \u2014 use a context backup instead'}; return msg; }\n    d = JSON.parse(_fs.readFileSync('/data/config-backups/'+fn2,'utf8'));\n  }\n  // Strip the localfilesystem/REST 'default' envelope so d holds clean top-level keys.\n  // The deploy-restore handler already does this; fn_cfg_restore historically did not,\n  // so a 'default'-wrapped backup read d.arcgis_configs === undefined and silently\n  // restored EMPTY \u2014 the 'backup browses but nothing loads' symptom. (Fixed v0.9.50.)\n  if (d && d['default'] && typeof d['default']==='object' && !Array.isArray(d['default'])) d = d['default'];\n  var ac=_pc(d.arcgis_configs); if(!Array.isArray(ac)) ac=[];\n  var tc=_pc(d.tc_configs);     if(!Array.isArray(tc)) tc=[];\n  var ts=_pc(d.tak_settings);   if(!ts||typeof ts!=='object'||Array.isArray(ts)) ts={};\n  var ip=_pc(d.ipaws_config);   if(!ip||typeof ip!=='object'||Array.isArray(ip)) ip={};\n  var pp=_pc(d.pp_configs);     if(!Array.isArray(pp)) pp=[];\n  global.set('arcgis_configs',    ac);\n  global.set('tc_configs',        tc);\n  global.set('tak_settings',      ts);\n  global.set('ipaws_config',      ip);\n  global.set('pp_configs',        pp);\n  // empty:true means the file parsed fine but held no configs (e.g. a backup taken\n  // AFTER a wipe) \u2014 the UI surfaces this so a no-op restore isn't read as success.\n  var _empty = (ac.length + tc.length + pp.length === 0) && Object.keys(ts).length === 0;\n  msg.payload = { ok:true, restored_from:filename, timestamp:d.timestamp, arcgis_count:ac.length, tc_count:tc.length, pp_count:pp.length, empty:_empty };\n} catch(e) {\n  msg.payload = { ok:false, error:e.message };\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 1300,
+    "wires": [
+      [
+        "ho_cfg_restore"
+      ]
+    ]
+  },
+  {
+    "id": "ho_cfg_restore",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 640,
+    "y": 1300,
+    "wires": []
+  },
+  {
+    "id": "hi_deploy_restore",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /config/deploy-restore",
+    "url": "/config/deploy-restore",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1340,
+    "wires": [
+      [
+        "fn_deploy_restore"
+      ]
+    ]
+  },
+  {
+    "id": "fn_deploy_restore",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Deploy restore \u2014 set global context",
+    "func": "var d = msg.payload;\n// Body parser may deliver a Buffer or string if Content-Type negotiation fails\nif (typeof d === 'string' || Buffer.isBuffer(d)) {\n  try { d = JSON.parse(d.toString()); } catch(e) { d = {}; }\n}\nif (!d || typeof d !== 'object' || Array.isArray(d)) d = {};\n// localfilesystem contextStorage wraps keys under a 'default' envelope\nif (d['default'] && typeof d['default'] === 'object' && !Array.isArray(d['default'])) d = d['default'];\n// localfilesystem context REST API wraps each value as {msg: <json>, format: <hint>} \u2014 unwrap it.\n// Also handles bare strings: deploy.sh sometimes serializes values to JSON-strings; if we wrote\n// those into context as-is, downstream fn_save would crash on configs.findIndex (TypeError).\nfunction unwrapCtxVal(v) {\n  if (v && typeof v === 'object' && !Array.isArray(v) && 'msg' in v) {\n    var inner = v.msg;\n    if (typeof inner === 'string') { try { return JSON.parse(inner); } catch(e) { return inner; } }\n    return inner;\n  }\n  if (typeof v === 'string') { try { return JSON.parse(v); } catch(e) { return v; } }\n  return v;\n}\n// Type-coerce restored values. CRITICAL: NEVER silently overwrite a non-empty\n// existing value with empty. If the payload value can't be coerced AND the\n// existing cache value is non-empty, KEEP THE EXISTING VALUE and quarantine the\n// bad payload for inspection. This is the strongest \"never lose data on update\"\n// guarantee: even if deploy.sh sends garbage, your live configs survive.\nvar EXPECTED = {\n  arcgis_configs: 'array',\n  tc_configs:     'array',\n  pp_configs:     'array',\n  tak_settings:   'object',\n  ipaws_config:   'object'\n};\nfunction _isNonEmpty(v) {\n  if (v === null || v === undefined) return false;\n  if (Array.isArray(v)) return v.length > 0;\n  if (typeof v === 'object') return Object.keys(v).length > 0;\n  if (typeof v === 'string') return v.length > 0;\n  return true;\n}\nfunction _typeOk(k, v) {\n  if (EXPECTED[k] === 'array')  return Array.isArray(v);\n  if (EXPECTED[k] === 'object') return v && typeof v === 'object' && !Array.isArray(v);\n  return true;\n}\nfunction _mergeArr(primary, secondary) {\n  // union by configName/name/id \u2014 primary (incoming backup) wins on conflict,\n  // secondary (current live) adds only names primary lacks. So a restore can NEVER\n  // DROP a live config the incoming backup happens to miss (e.g. one saved after the\n  // backup was captured). Both sources honor deletes, so this never resurrects either.\n  var out = [], seen = {};\n  function _k(c){ return (c && (c.configName || c.name || c.id)) || null; }\n  [primary, secondary].forEach(function(lst){\n    if (!Array.isArray(lst)) return;\n    lst.forEach(function(c){\n      var kk = _k(c);\n      if (kk === null) { out.push(c); return; }\n      if (seen[kk]) return; seen[kk] = 1; out.push(c);\n    });\n  });\n  return out;\n}\nvar restored = [], skipped = [], quarantined = [];\nvar KEYS = Object.keys(EXPECTED);\nvar ts = new Date().toISOString().replace(/[:.]/g, '_');\nKEYS.forEach(function(k) {\n  if (d[k] === undefined) {\n    if (global.get(k) === undefined || global.get(k) === null) {\n      global.set(k, EXPECTED[k] === 'array' ? [] : {});\n      restored.push(k + '(empty)');\n    }\n    return;\n  }\n  var unwrapped = unwrapCtxVal(d[k]);\n  if (_typeOk(k, unwrapped)) {\n    if (EXPECTED[k] === 'array') {\n      var _ex = global.get(k);\n      var _merged = _mergeArr(unwrapped, _typeOk(k, _ex) ? _ex : []);\n      global.set(k, _merged);\n      restored.push(k + '(' + _merged.length + (_merged.length > unwrapped.length ? '+keptlive' : '') + ')');\n    } else {\n      global.set(k, unwrapped);\n      restored.push(k);\n    }\n    return;\n  }\n  // Payload value is wrong type. Don't blindly wipe.\n  var existing = global.get(k);\n  if (_isNonEmpty(existing) && _typeOk(k, existing)) {\n    // Existing cache has good data \u2014 keep it, quarantine the bad payload\n    var qkey = k + '_quarantine_' + ts;\n    global.set(qkey, d[k]);\n    quarantined.push(qkey);\n    skipped.push(k + '(kept existing)');\n    return;\n  }\n  // No good existing data either \u2014 initialize empty (last resort)\n  global.set(k, EXPECTED[k] === 'array' ? [] : {});\n  restored.push(k + '(coerced empty)');\n});\nmsg.payload = { ok: true, restored: restored, skipped: skipped, quarantined: quarantined, keys_in_payload: Object.keys(d).filter(function(k){ return KEYS.indexOf(k)>=0; }) };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 440,
+    "y": 1340,
+    "wires": [
+      [
+        "ho_deploy_restore"
+      ]
+    ]
+  },
+  {
+    "id": "ho_deploy_restore",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 660,
+    "y": 1340,
+    "wires": []
+  },
+  {
+    "id": "hi_force_sub",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/tak/force-subscribe",
+    "url": "/arcgis-tak/tak/force-subscribe",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 220,
+    "y": 960,
+    "wires": [
+      [
+        "fn_force_sub"
+      ]
+    ]
+  },
+  {
+    "id": "fn_force_sub",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Clear mission subscribe cache",
+    "func": "var sub = global.get('_subscribed') || {};\nvar mn = (msg.payload && msg.payload.missionName) ? String(msg.payload.missionName).trim() : '';\nif (mn) {\n  delete sub[mn];\n  global.set('_subscribed', sub);\n  msg.payload = { ok: true, cleared: mn };\n} else {\n  global.set('_subscribed', {});\n  msg.payload = { ok: true, cleared: 'all' };\n}\nnode.warn('force-subscribe: next poll will PUT /subscription for ' + (mn || 'all missions'));\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 960,
+    "wires": [
+      [
+        "ho_force_sub"
+      ]
+    ]
+  },
+  {
+    "id": "ho_force_sub",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 720,
+    "y": 960,
+    "wires": []
+  },
+  {
+    "id": "hi_purge",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/tak/purge-orphans",
+    "url": "/arcgis-tak/tak/purge-orphans",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 220,
+    "y": 990,
+    "wires": [
+      [
+        "fn_purge"
+      ]
+    ]
+  },
+  {
+    "id": "fn_purge",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Queue one-shot orphan purge",
+    "func": "var name = (msg.payload && msg.payload.configName) ? String(msg.payload.configName).trim() : '';\nif (!name) {\n  msg.statusCode = 400;\n  msg.payload = { ok: false, error: 'configName required' };\n  return msg;\n}\nvar fp = global.get('_forcePurge') || {};\nfp[name] = true;\nglobal.set('_forcePurge', fp);\nvar pollKey = '_lastPoll_' + name.replace(/[^A-Za-z0-9]/g, '_');\nglobal.set(pollKey, 0);\nnode.warn('purge-orphans queued for ' + name + ' \u2014 next poll will DELETE any UIDs in mission not in current ArcGIS set');\nmsg.payload = { ok: true, queued: name, note: 'Next poll cycle will remove orphans. Click Update Now or wait for poll interval.' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 990,
+    "wires": [
+      [
+        "ho_purge"
+      ]
+    ]
+  },
+  {
+    "id": "ho_purge",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 720,
+    "y": 990,
+    "wires": []
+  },
+  {
+    "id": "hi_ghostsweep",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "POST /arcgis-tak/tak/seed-ghost-sweep",
+    "url": "/arcgis-tak/tak/seed-ghost-sweep",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 220,
+    "y": 1015,
+    "wires": [
+      [
+        "fn_ghostsweep"
+      ]
+    ]
+  },
+  {
+    "id": "fn_ghostsweep",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Queue ghost-sweep seed",
+    "func": "var name = (msg.payload && msg.payload.configName) ? String(msg.payload.configName).trim() : '';\nif (!name) {\n  msg.statusCode = 400;\n  msg.payload = { ok: false, error: 'configName required' };\n  return msg;\n}\nvar gs = global.get('_seedGhostSweep') || {};\ngs[name] = true;\nglobal.set('_seedGhostSweep', gs);\nvar pollKey = '_lastPoll_' + name.replace(/[^A-Za-z0-9]/g, '_');\nglobal.set(pollKey, 0);\nnode.warn('ghost-sweep seed queued for ' + name + ' \u2014 next poll reads the mission change log and ForceDelete-broadcasts every historical REMOVE uid for 14 days');\nmsg.payload = { ok: true, queued: name, note: 'Next poll cycle seeds the tombstone sweeper from the mission change log. Devices clear ghosts as they connect over the next 14 days.' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 1015,
+    "wires": [
+      [
+        "ho_ghostsweep"
+      ]
+    ]
+  },
+  {
+    "id": "ho_ghostsweep",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 720,
+    "y": 1015,
+    "wires": []
+  },
+  {
+    "id": "c_icons",
+    "type": "comment",
+    "z": "flow_arcgis_cfg",
+    "name": "\u2500\u2500 Icon Catalog \u2500\u2500",
+    "info": "",
+    "x": 240,
+    "y": 1020,
+    "wires": []
+  },
+  {
+    "id": "hi_icons",
+    "type": "http in",
+    "z": "flow_arcgis_cfg",
+    "name": "GET /arcgis-tak/icons",
+    "url": "/arcgis-tak/icons",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 1060,
+    "wires": [
+      [
+        "fn_icons"
+      ]
+    ]
+  },
+  {
+    "id": "fn_icons",
+    "type": "function",
+    "z": "flow_arcgis_cfg",
+    "name": "Serve icon catalog",
+    "func": "try {\n  msg.payload = JSON.parse(fs.readFileSync('/data/icon-catalog.json', 'utf8'));\n} catch(e) { msg.payload = { error: e.message }; }\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+      {
+        "var": "fs",
+        "module": "fs"
+      }
+    ],
+    "x": 430,
+    "y": 1060,
+    "wires": [
+      [
+        "ho_icons"
+      ]
+    ]
+  },
+  {
+    "id": "ho_icons",
+    "type": "http response",
+    "z": "flow_arcgis_cfg",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, max-age=86400"
+    },
+    "x": 640,
+    "y": 1060,
+    "wires": []
+  }
+]

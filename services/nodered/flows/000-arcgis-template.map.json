@@ -1,0 +1,14 @@
+{
+  "id": "t_ui",
+  "field": "template",
+  "parts": [
+    "arcgis-template/01.txt",
+    "arcgis-template/02.txt",
+    "arcgis-template/03.txt",
+    "arcgis-template/04.txt",
+    "arcgis-template/05.txt",
+    "arcgis-template/06.txt",
+    "arcgis-template/07.txt",
+    "arcgis-template/08.txt"
+  ]
+}
