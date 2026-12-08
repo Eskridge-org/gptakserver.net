@@ -1,0 +1,348 @@
+[
+  {
+    "type": "tab",
+    "label": "IPAWS Alerts",
+    "id": "flow_ipaws",
+    "info": "FEMA IPAWS / NWS active alerts KML feed for ATAK.\nKML is pre-built on a configurable timer (default: every 1 min).\nGET /ipaws/alerts.kml instantly serves the cached KML \u2014 any number of\nATAK clients at any poll interval only costs 1 NWS API call per interval.\nConfigure via Configurator or POST /ipaws/config.",
+    "disabled": false
+  },
+  {
+    "id": "flow_ipaws_init_inj",
+    "type": "inject",
+    "z": "flow_ipaws",
+    "name": "Startup init",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "11",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 40,
+    "wires": [
+      [
+        "flow_ipaws_init_fn"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_init_fn",
+    "type": "function",
+    "z": "flow_ipaws",
+    "name": "Init default config",
+    "func": "var existing = global.get('ipaws_config');\nif (!existing || !existing._initialized) {\n  global.set('ipaws_config', {\n    _initialized: true,\n    activated: false,\n    severity: ['Extreme', 'Severe'],\n    states: [],\n    pollInterval: 1,\n    iconBaseUrl: ''\n  });\n  node.warn('IPAWS: default config initialized \u2014 activate via Configurator to enable KML feed');\n}\nreturn msg; // chain to poll_fn for immediate first fetch attempt",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 40,
+    "wires": [
+      [
+        "flow_ipaws_poll_fn"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_timer_inj",
+    "type": "inject",
+    "z": "flow_ipaws",
+    "name": "Every 60 s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "60",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 100,
+    "wires": [
+      [
+        "flow_ipaws_poll_fn"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_poll_fn",
+    "type": "function",
+    "z": "flow_ipaws",
+    "name": "Check poll interval",
+    "func": "var cfg = global.get('ipaws_config') || {};\nif (!cfg.activated) return null;\nvar intervalMs = Math.max(1, cfg.pollInterval || 1) * 60 * 1000;\nvar lastFetch = global.get('ipaws_last_fetch') || 0;\nif ((Date.now() - lastFetch) < intervalMs) return null;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      [
+        "flow_ipaws_fn_req"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_fn_req",
+    "type": "function",
+    "z": "flow_ipaws",
+    "name": "Build NWS request",
+    "func": "var cfg = global.get('ipaws_config') || {};\nif (!cfg.activated) return null;\nvar params = ['status=actual'];\nif (cfg.states && cfg.states.length > 0) {\n  params.push('area=' + cfg.states.map(function(s){return String(s).trim().toUpperCase();}).filter(Boolean).join(','));\n}\nif (cfg.severity && cfg.severity.length > 0) {\n  params.push('severity=' + cfg.severity.join(','));\n}\nmsg.url = 'https://api.weather.gov/alerts/active?' + params.join('&');\nmsg.method = 'GET';\nmsg.headers = { 'User-Agent': '(infra-TAK IPAWS, nodered@localhost)', 'Accept': 'application/geo+json' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 640,
+    "y": 100,
+    "wires": [
+      [
+        "flow_ipaws_http_nws"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_http_nws",
+    "type": "http request",
+    "z": "flow_ipaws",
+    "name": "GET NWS alerts",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 880,
+    "y": 100,
+    "wires": [
+      [
+        "flow_ipaws_fn_kml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_fn_kml",
+    "type": "function",
+    "z": "flow_ipaws",
+    "name": "Build + cache IPAWS KML",
+    "func": "var data = msg.payload;\nvar cfg  = global.get('ipaws_config') || {};\n\n// Return empty feed if not activated via Configurator\nif (cfg.activated === false) {\n  msg.payload = '<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document>' +\n    '<name>IPAWS Alerts (inactive)</name>' +\n    '<description>IPAWS feed not yet activated. Open the infra-TAK Configurator and click Deploy IPAWS.</description>' +\n    '</Document></kml>';\n  msg.headers = { 'Content-Type': 'application/vnd.google-earth.kml+xml' };\n  return msg;\n}\n\n// NAPSG Public Alert icons hosted on NAPSG S3 CDN (CC BY 4.0)\n// https://www.napsgfoundation.org/all-resources/symbology-library/\nvar NAPSG_BASE = 'https://napsg-web.s3.amazonaws.com/symbology/data/PNG/Public_Alert/Public_Alerts_and_Warnings/';\nvar NAPSG_ACT  = 'https://napsg-web.s3.amazonaws.com/symbology/data/PNG/Public_Alert/Public_Alerts_and_Warnings_%28Actions%29/';\nvar NAPSG_SIZE = '_128_20151203.PNG';\n\n// icon key \u2192 full URL\nvar ICON_URLS = {\n  'Tornado':           NAPSG_BASE + 'Tornado'           + NAPSG_SIZE,\n  'Blizzard_Warning':  NAPSG_BASE + 'Blizzard_Warning'  + NAPSG_SIZE,\n  'Civil_Emergency':   NAPSG_BASE + 'Civil_Emergency'   + NAPSG_SIZE,\n  'Dust_Storm':        NAPSG_BASE + 'Dust_Storm'        + NAPSG_SIZE,\n  'Earthquake':        NAPSG_BASE + 'Earthquake'        + NAPSG_SIZE,\n  'Fire':              NAPSG_BASE + 'Fire'              + NAPSG_SIZE,\n  'Flood':             NAPSG_BASE + 'Flood'             + NAPSG_SIZE,\n  'Hurricane':         NAPSG_BASE + 'Hurricane'         + NAPSG_SIZE,\n  'Law_Enforcement':   NAPSG_BASE + 'Law_Enforcement'   + NAPSG_SIZE,\n  'Nuclear_Power_Plant':NAPSG_BASE+ 'Nuclear_Power_Plant'+ NAPSG_SIZE,\n  'Radiological':      NAPSG_BASE + 'Radiological'      + NAPSG_SIZE,\n  'Shelter_in_Place':  NAPSG_ACT  + 'Shelter_in_Place'  + NAPSG_SIZE,\n  'Avalanche':         NAPSG_BASE + 'Avalanche'         + NAPSG_SIZE,\n};\n\n// Override base URL from config if set (must be a full URL ending in /)\nif (cfg.iconBaseUrl) {\n  var b = cfg.iconBaseUrl.replace(/\\/$/, '') + '/';\n  Object.keys(ICON_URLS).forEach(function(k){ ICON_URLS[k] = b + k + '.png'; });\n}\n\nif (msg.statusCode >= 400 || !data || !Array.isArray(data.features)) {\n  var errKml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?>' +\n    '<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document>' +\n    '<name>IPAWS Error</name>' +\n    '<description>NWS API error \u2014 HTTP ' + (msg.statusCode||'?') + '</description>' +\n    '</Document></kml>';\n  msg.payload = errKml;\n  return msg;\n}\nvar features = data.features;\n\n// NWS event type \u2192 NAPSG icon key\nvar ICON_MAP = {\n  'Tornado Warning':'Tornado','Tornado Watch':'Tornado','Tornado Emergency':'Tornado',\n  'Severe Thunderstorm Warning':'Tornado','Severe Thunderstorm Watch':'Tornado',\n  'Flash Flood Warning':'Flood','Flash Flood Watch':'Flood','Flash Flood Emergency':'Flood',\n  'Flood Warning':'Flood','Flood Watch':'Flood','Flood Advisory':'Flood','Flood Statement':'Flood',\n  'Areal Flood Warning':'Flood','Areal Flood Watch':'Flood','Areal Flood Advisory':'Flood',\n  'Coastal Flood Warning':'Flood','Coastal Flood Watch':'Flood','Coastal Flood Advisory':'Flood',\n  'High Surf Warning':'Flood','High Surf Advisory':'Flood','Special Marine Warning':'Flood',\n  'Lake Shore Flood Warning':'Flood','Beach Hazards Statement':'Flood',\n  'Storm Surge Warning':'Flood','Storm Surge Watch':'Flood',\n  'Tsunami Warning':'Flood','Tsunami Watch':'Flood','Tsunami Advisory':'Flood',\n  'Red Flag Warning':'Fire','Fire Weather Watch':'Fire','Fire Warning':'Fire',\n  'Hurricane Warning':'Hurricane','Hurricane Watch':'Hurricane',\n  'Hurricane Local Statement':'Hurricane','Post-Tropical Cyclone Warning':'Hurricane',\n  'Tropical Storm Warning':'Hurricane','Tropical Storm Watch':'Hurricane',\n  'High Wind Warning':'Dust_Storm','High Wind Watch':'Dust_Storm','Wind Advisory':'Dust_Storm',\n  'Extreme Wind Warning':'Dust_Storm','Lake Wind Advisory':'Dust_Storm',\n  'Dust Storm Warning':'Dust_Storm','Blowing Dust Advisory':'Dust_Storm',\n  'Dense Smoke Advisory':'Dust_Storm','Air Quality Alert':'Dust_Storm','Air Stagnation Advisory':'Dust_Storm',\n  'Ashfall Warning':'Dust_Storm','Ashfall Advisory':'Dust_Storm',\n  'Winter Storm Warning':'Blizzard_Warning','Winter Storm Watch':'Blizzard_Warning',\n  'Blizzard Warning':'Blizzard_Warning','Ice Storm Warning':'Blizzard_Warning',\n  'Winter Weather Advisory':'Blizzard_Warning','Snow Squall Warning':'Blizzard_Warning',\n  'Heavy Snow Warning':'Blizzard_Warning','Freezing Rain Advisory':'Blizzard_Warning','Sleet Warning':'Blizzard_Warning',\n  'Wind Chill Warning':'Blizzard_Warning','Wind Chill Watch':'Blizzard_Warning','Wind Chill Advisory':'Blizzard_Warning',\n  'Freeze Warning':'Blizzard_Warning','Freeze Watch':'Blizzard_Warning','Frost Advisory':'Blizzard_Warning',\n  'Hard Freeze Warning':'Blizzard_Warning','Hard Freeze Watch':'Blizzard_Warning',\n  'Excessive Heat Warning':'Civil_Emergency','Excessive Heat Watch':'Civil_Emergency','Heat Advisory':'Civil_Emergency',\n  'Volcano Warning':'Earthquake','Volcano Watch':'Earthquake',\n  'Earthquake Warning':'Earthquake',\n  'Avalanche Warning':'Avalanche','Avalanche Watch':'Avalanche','Avalanche Advisory':'Avalanche',\n  'Hazardous Materials Warning':'Nuclear_Power_Plant','Chemical Hazard Warning':'Nuclear_Power_Plant',\n  'Nuclear Power Plant Warning':'Nuclear_Power_Plant',\n  'Radiological Hazard Warning':'Radiological',\n  'Child Abduction Emergency':'Civil_Emergency','AMBER Alert':'Civil_Emergency',\n  'Shelter In Place Warning':'Shelter_in_Place',\n  'Law Enforcement Warning':'Law_Enforcement',\n  'Local Area Emergency':'Civil_Emergency','Civil Emergency Message':'Civil_Emergency',\n  'Evacuation Immediate':'Civil_Emergency','Civil Danger Warning':'Civil_Emergency',\n  'Immediate Evacuation Warning':'Civil_Emergency','911 Telephone Outage Emergency':'Civil_Emergency'\n};\n\n// Severity \u2192 KML polygon/line colors (AABBGGRR format)\nvar SEV_COLOR = {\n  'Extreme':  { fill:'660000ff', line:'ff0000ff' },\n  'Severe':   { fill:'6600a5ff', line:'ff00a5ff' },\n  'Moderate': { fill:'6600ffff', line:'ff00ffff' },\n  'Minor':    { fill:'66ff6400', line:'ffff6400' },\n  'Unknown':  { fill:'66808080', line:'ff808080' }\n};\n\nfunction xmlEsc(s) {\n  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\n}\n\nfunction ringCoords(coords) {\n  return coords.map(function(c){\n    var lon = Math.round(Number(c[0]) * 1e5) / 1e5;\n    var lat = Math.round(Number(c[1]) * 1e5) / 1e5;\n    return lon + ',' + lat + ',0';\n  }).join(' ');\n}\n\nfunction perp2(p, a, b) {\n  var dx = b[0] - a[0], dy = b[1] - a[1];\n  var len2 = dx * dx + dy * dy;\n  if (len2 === 0) { var ex = p[0] - a[0], ey = p[1] - a[1]; return ex * ex + ey * ey; }\n  var t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;\n  if (t < 0) t = 0; else if (t > 1) t = 1;\n  var x = a[0] + t * dx, y = a[1] + t * dy;\n  var ex = p[0] - x, ey = p[1] - y;\n  return ex * ex + ey * ey;\n}\n\n// ATAK resets the download when this file is several megabytes. NWS zone\n// rings run past 10k points; a phone map only needs the outline.\nvar IPAWS_MAX_RING_PTS = 120;\nfunction simplifyRing(coords, maxPts) {\n  if (!coords || coords.length <= maxPts) return coords;\n  var closed = coords.length > 2 && coords[0][0] === coords[coords.length - 1][0] && coords[0][1] === coords[coords.length - 1][1];\n  var open = closed ? coords.slice(0, -1) : coords.slice();\n  if (open.length < 3) return coords;\n  function dp(pts, eps2) {\n    var keep = new Array(pts.length);\n    keep[0] = keep[pts.length - 1] = true;\n    var stack = [[0, pts.length - 1]];\n    while (stack.length) {\n      var se = stack.pop();\n      var s = se[0], e = se[1], maxD = 0, idx = -1;\n      for (var i = s + 1; i < e; i++) {\n        var d = perp2(pts[i], pts[s], pts[e]);\n        if (d > maxD) { maxD = d; idx = i; }\n      }\n      if (idx !== -1 && maxD > eps2) {\n        keep[idx] = true;\n        stack.push([s, idx], [idx, e]);\n      }\n    }\n    var out = [];\n    for (var j = 0; j < pts.length; j++) if (keep[j]) out.push(pts[j]);\n    return out;\n  }\n  var eps = 0.0015;\n  var out = open;\n  for (var n = 0; n < 8 && out.length > maxPts; n++) {\n    out = dp(out, eps * eps);\n    eps *= 1.7;\n  }\n  if (out.length > maxPts) {\n    var stride = Math.ceil(out.length / maxPts);\n    var slim = [];\n    for (var i = 0; i < out.length; i += stride) slim.push(out[i]);\n    out = slim;\n  }\n  if (out.length < 3) return coords;\n  if (closed) out.push(out[0]);\n  return out;\n}\n\nfunction centroid(coords) {\n  var ln=0,lt=0,n=coords.length;\n  for(var i=0;i<n;i++){ln+=coords[i][0];lt+=coords[i][1];}\n  return {lon:ln/n, lat:lt/n};\n}\n\nfunction getRings(geom) {\n  // Returns array of coordinate rings from GeoJSON Polygon or MultiPolygon\n  if (!geom) return [];\n  if (geom.type === 'Polygon' && geom.coordinates && geom.coordinates[0]) {\n    return [geom.coordinates[0]];\n  }\n  if (geom.type === 'MultiPolygon' && geom.coordinates) {\n    return geom.coordinates.map(function(p){return p[0]||[];}).filter(function(r){return r.length>2;});\n  }\n  return [];\n}\n\n// Zone geometry cache \u2014 NWS zone boundaries rarely change, 5-day TTL is fine\nvar ZONE_CACHE_KEY = 'ipaws_zone_geo';\nvar ZONE_TTL = 5 * 24 * 3600 * 1000;\nvar zoneCache = global.get(ZONE_CACHE_KEY) || {};\nvar cacheNow = Date.now();\n\n// Collect all unique zone URLs referenced by zone-based alerts\nvar allZoneUrls = {};\nfeatures.forEach(function(f) {\n  if (!getRings(f.geometry).length) {\n    (f.properties.affectedZones || []).forEach(function(u) { allZoneUrls[u] = true; });\n  }\n});\n\n// Which zones are not yet cached (or expired)?\nvar toFetch = Object.keys(allZoneUrls).filter(function(u) {\n  var c = zoneCache[u];\n  return !c || (cacheNow - c.ts) > ZONE_TTL;\n});\n\n// State/territory + NWS marine zone prefix centroids [lon, lat]\n// Used only as last-resort fallback when zone geometry fetch fails\nvar STATE_CENTROIDS = {\n  'AL':[-86.9023,32.3182],'AK':[-153.3691,64.2008],'AZ':[-111.0937,34.2744],'AR':[-92.4426,34.7465],\n  'CA':[-119.4179,37.1551],'CO':[-105.5478,38.9972],'CT':[-72.7273,41.6032],'DE':[-75.5277,38.9108],\n  'FL':[-81.5158,27.7663],'GA':[-83.6431,32.9866],'HI':[-155.5828,19.8968],'ID':[-114.7420,44.2394],\n  'IL':[-89.1965,40.3495],'IN':[-86.2816,39.8494],'IA':[-93.2140,42.0115],'KS':[-98.3804,38.5266],\n  'KY':[-85.3021,37.6690],'LA':[-91.9623,31.1695],'ME':[-69.3819,44.6939],'MD':[-76.8021,39.0639],\n  'MA':[-71.5301,42.2302],'MI':[-84.5603,43.3266],'MN':[-94.6859,45.6945],'MS':[-89.6678,32.7364],\n  'MO':[-92.3022,38.4623],'MT':[-110.3626,46.8797],'NE':[-99.9018,41.4925],'NV':[-116.4194,38.8026],\n  'NH':[-71.5724,43.1939],'NJ':[-74.4057,40.0583],'NM':[-106.1126,34.5199],'NY':[-74.9481,42.1657],\n  'NC':[-79.0193,35.6301],'ND':[-101.0020,47.5289],'OH':[-82.9071,40.3888],'OK':[-97.0929,35.5653],\n  'OR':[-120.5542,44.5720],'PA':[-77.1945,40.5908],'RI':[-71.4774,41.6809],'SC':[-81.1637,33.8569],\n  'SD':[-99.9018,44.2998],'TN':[-86.6923,35.7478],'TX':[-99.3413,31.4757],'UT':[-111.0937,39.3210],\n  'VT':[-72.7107,44.0459],'VA':[-78.6569,37.4316],'WA':[-120.7401,47.4009],'WV':[-80.4549,38.9179],\n  'WI':[-89.6165,44.2685],'WY':[-107.5512,43.0760],\n  'DC':[-77.0369,38.9072],'PR':[-66.5901,18.2208],'VI':[-64.8963,17.7297],\n  'GU':[144.7937,13.4443],'AS':[-170.7020,-14.2710],'MP':[145.6739,14.8901],\n  'AN':[-70.0,40.5],'AM':[-78.0,32.0],'GM':[-89.5,27.0],\n  'PZ':[-124.5,38.5],'PH':[-157.5,21.0],'PK':[-153.0,57.5],'BZ':[-170.0,60.5],\n  'LS':[-86.5,47.0],'LM':[-87.0,44.0],'LH':[-83.0,44.5],'LE':[-81.0,42.0],'LO':[-77.0,43.5]\n};\n\n// \u2500\u2500 Core KML builder (called once zone cache is warm) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nfunction buildKml(zc) {\n  var usedStyles = {};\n  var placemarkXml = [];\n  var nPoly = 0, nZone = 0, nPoint = 0, nSkip = 0;\n\n  features.forEach(function(f) {\n    var p = f.properties || {};\n    var event    = p.event    || 'Unknown';\n    var severity = p.severity || 'Unknown';\n    var icon     = ICON_MAP[event] || 'Civil_Emergency';\n    var sc       = SEV_COLOR[severity] || SEV_COLOR['Unknown'];\n    var styleId  = icon + '-' + severity.toLowerCase();\n    usedStyles[styleId] = { icon: icon, sc: sc };\n\n    var rings  = getRings(f.geometry);\n    var hasPoly = rings.length > 0;\n    var cen;\n\n    if (!hasPoly) {\n      // Look up zone polygons from cache\n      var zoneRings = [];\n      (p.affectedZones || []).forEach(function(u) {\n        var ce = zc[u];\n        if (ce && ce.geom) {\n          var r = getRings(ce.geom);\n          if (r.length) zoneRings = zoneRings.concat(r);\n        }\n      });\n      if (zoneRings.length) {\n        rings   = zoneRings;\n        hasPoly = true;\n        cen     = centroid(rings[0]);\n        nZone++;\n      } else {\n        // Last resort: state-centroid point\n        var ugcList = (p.geocode && p.geocode.UGC) || [];\n        var stCode  = ugcList.length ? ugcList[0].slice(0,2).toUpperCase() : '';\n        var stXY    = STATE_CENTROIDS[stCode];\n        if (!stXY) { nSkip++; return; }\n        cen    = { lon: stXY[0], lat: stXY[1] };\n        nPoint++;\n      }\n    } else {\n      cen = centroid(rings[0]);\n      nPoly++;\n    }\n\n    // \u2500\u2500 Rich HTML description \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    var areaDesc = p.areaDesc   || '';\n    var descText = p.description || '';\n    var instr    = p.instruction || '';\n    var sender   = p.senderName || p.sender || '';\n    var expires  = p.expires   || p.ends   || '';\n    var onset    = p.onset     || p.effective || '';\n    var response = p.response  || '';\n\n    var descHtml = '<b>&#128205; Areas:</b><br/>' + areaDesc.replace(/;/g,'<br/>')\n      + '<br/><br/><b>&#128196; Details:</b><br/>' + descText.replace(/\\*/g,'\u2022').replace(/\\n/g,'<br/>')\n      + (instr ? '<br/><br/><b>&#9888;&#65039; Instructions:</b><br/>' + instr.replace(/\\n/g,'<br/>') : '')\n      + '<br/><br/><table>'\n      + '<tr><td><b>Severity</b></td><td>' + severity + '</td></tr>'\n      + '<tr><td><b>Certainty</b></td><td>' + (p.certainty||'') + '</td></tr>'\n      + '<tr><td><b>Urgency</b></td><td>' + (p.urgency||'') + '</td></tr>'\n      + (response ? '<tr><td><b>Response</b></td><td>' + response + '</td></tr>' : '')\n      + (sender   ? '<tr><td><b>Issued by</b></td><td>' + sender + '</td></tr>' : '')\n      + (onset    ? '<tr><td><b>Effective</b></td><td>' + onset + '</td></tr>' : '')\n      + (expires  ? '<tr><td><b>Expires</b></td><td>' + expires + '</td></tr>' : '')\n      + '</table>';\n\n    var pmName = xmlEsc(event + ' \\u2014 ' + areaDesc.split(';')[0].trim());\n\n    var timeBlock = '';\n    if (onset || expires) {\n      timeBlock = '<TimeSpan>'\n        + (onset   ? '<begin>' + xmlEsc(onset)   + '</begin>' : '')\n        + (expires ? '<end>'   + xmlEsc(expires) + '</end>'   : '')\n        + '</TimeSpan>';\n    }\n\n    var descBlock = '<description><![CDATA[' + descHtml + ']]></description>';\n    var shortDesc = '<description>' + xmlEsc(severity + (areaDesc ? ' \u2014 ' + areaDesc.split(';').slice(0, 3).join('; ') : '')) + '</description>';\n\n    // One placemark per alert. Full NWS text stays on the center icon.\n    if (hasPoly) {\n      var polyParts = [];\n      rings.forEach(function(ring) {\n        ring = simplifyRing(ring, IPAWS_MAX_RING_PTS);\n        if (!ring || ring.length < 4) return;\n        polyParts.push(\n          '<Polygon><tessellate>1</tessellate>',\n          '<outerBoundaryIs><LinearRing>',\n          '<coordinates>' + ringCoords(ring) + '</coordinates>',\n          '</LinearRing></outerBoundaryIs></Polygon>'\n        );\n      });\n      if (polyParts.length) {\n        placemarkXml.push(\n          '<Placemark>',\n          '<name>' + pmName + '</name>',\n          '<styleUrl>#poly-' + styleId + '</styleUrl>',\n          timeBlock,\n          shortDesc,\n          polyParts.length === 1 ? polyParts.join('') : '<MultiGeometry>' + polyParts.join('') + '</MultiGeometry>',\n          '</Placemark>'\n        );\n      }\n    }\n\n    // Center icon\n    placemarkXml.push(\n      '<Placemark>',\n      '<name>' + pmName + '</name>',\n      '<styleUrl>#icon-' + styleId + '</styleUrl>',\n      timeBlock,\n      descBlock,\n      '<Point><coordinates>' + cen.lon + ',' + cen.lat + ',0</coordinates></Point>',\n      '</Placemark>'\n    );\n  });\n\n  // Style elements\n  var styleXml = [];\n  Object.keys(usedStyles).forEach(function(sid) {\n    var s   = usedStyles[sid];\n    var url = xmlEsc(ICON_URLS[s.icon] || ICON_URLS['Civil_Emergency']);\n    styleXml.push(\n      '<Style id=\"poly-' + sid + '\">',\n      '<LineStyle><color>' + s.sc.line + '</color><width>2</width></LineStyle>',\n      '<PolyStyle><color>' + s.sc.fill + '</color><outline>1</outline></PolyStyle>',\n      '</Style>',\n      '<Style id=\"icon-' + sid + '\">',\n      '<LabelStyle><scale>0</scale></LabelStyle>',\n      '<IconStyle><Icon>',\n      '<href>' + url + '</href>',\n      '<hotSpot x=\"0.5\" y=\"0.5\" xunits=\"fraction\" yunits=\"fraction\"/>',\n      '</Icon></IconStyle>',\n      '</Style>'\n    );\n  });\n\n  var ts = new Date().toISOString();\n  var kml = [\n    '<kml xmlns=\"http://www.opengis.net/kml/2.2\">',\n    '<Document>',\n    '<name>IPAWS Active Alerts</name>',\n    '<description>NWS Active Alerts \\u2014 ' + ts + ' \\u2014 ' + features.length + ' alerts</description>',\n    styleXml.join('\\n'),\n    placemarkXml.join('\\n'),\n    '</Document></kml>'\n  ].join('\\n');\n\n  node.warn('IPAWS KML: ' + features.length + ' alerts \\u2192 ' + nPoly + ' inline-poly, ' + nZone + ' zone-poly, ' + nPoint + ' state-pt, ' + nSkip + ' skipped | zone cache: ' + Object.keys(zc).length + ' entries | bytes ' + kml.length);\n  return kml;\n}\n\n// \u2500\u2500 Sync path: all zones already cached \u2014 store KML and done \u2500\u2500\nif (toFetch.length === 0) {\n  var kml = buildKml(zoneCache);\n  global.set('ipaws_kml_cache', { kml: kml, ts: Date.now() });\n  global.set('ipaws_last_fetch', Date.now());\n  msg.payload = 'IPAWS: cache updated \u2014 ' + features.length + ' alerts at ' + new Date().toISOString();\n  return msg;\n}\n\n// \u2500\u2500 Async path: fetch missing zone geometries then store KML \u2500\u2500\u2500\nvar https = global.get('nodeHttps');\nfunction fetchZone(u) {\n  return new Promise(function(resolve) {\n    var req = https.get(u, { headers: { 'User-Agent': '(infra-TAK IPAWS, nodered@localhost)', 'Accept': 'application/geo+json' } }, function(res) {\n      var buf = '';\n      res.on('data', function(c) { buf += c; });\n      res.on('end', function() {\n        try { var d = JSON.parse(buf); resolve({ u: u, geom: d && d.geometry ? d.geometry : null }); }\n        catch(e) { resolve({ u: u, geom: null }); }\n      });\n    });\n    req.on('error', function() { resolve({ u: u, geom: null }); });\n    req.setTimeout(15000, function() { req.destroy(); resolve({ u: u, geom: null }); });\n  });\n}\nnode.warn('IPAWS: fetching ' + toFetch.length + ' uncached zone geometries...');\nPromise.all(toFetch.map(fetchZone)).then(function(results) {\n  var newCount = 0;\n  results.forEach(function(r) {\n    zoneCache[r.u] = { geom: r.geom || null, ts: cacheNow };\n    if (r.geom) newCount++;\n  });\n  global.set(ZONE_CACHE_KEY, zoneCache);\n  node.warn('IPAWS: zone fetch done \u2014 ' + newCount + '/' + toFetch.length + ' geometries retrieved');\n  var kml = buildKml(zoneCache);\n  global.set('ipaws_kml_cache', { kml: kml, ts: Date.now() });\n  global.set('ipaws_last_fetch', Date.now());\n  msg.payload = 'IPAWS: cache updated \u2014 ' + features.length + ' alerts (zone fetch) at ' + new Date().toISOString();\n  node.send(msg);\n}).catch(function(err) {\n  node.warn('IPAWS zone fetch error: ' + (err.message || err) + ' \u2014 using partial cache');\n  var kml = buildKml(zoneCache);\n  global.set('ipaws_kml_cache', { kml: kml, ts: Date.now() });\n  global.set('ipaws_last_fetch', Date.now());\n  msg.payload = 'IPAWS: cache updated with partial zone data \u2014 ' + features.length + ' alerts';\n  node.send(msg);\n});\nreturn; // async \u2014 node.send() called from Promise",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1120,
+    "y": 100,
+    "wires": [
+      [
+        "flow_ipaws_dbg_kml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_dbg_kml",
+    "type": "debug",
+    "z": "flow_ipaws",
+    "name": "Cache update log",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1360,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "flow_ipaws_c_kml",
+    "type": "comment",
+    "z": "flow_ipaws",
+    "name": "\u2500\u2500 GET /ipaws/alerts.kml  \u2190 ATAK Network Link URL (served from cache) \u2500\u2500",
+    "info": "",
+    "x": 320,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "flow_ipaws_hi_kml",
+    "type": "http in",
+    "z": "flow_ipaws",
+    "name": "GET /ipaws/alerts.kml",
+    "url": "/ipaws/alerts.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 240,
+    "wires": [
+      [
+        "flow_ipaws_fn_serve"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_fn_serve",
+    "type": "function",
+    "z": "flow_ipaws",
+    "name": "Serve cached KML",
+    "func": "var cfg = global.get('ipaws_config') || {};\nif (!cfg.activated) {\n  msg.payload = '<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document>' +\n    '<name>IPAWS Alerts (inactive)</name>' +\n    '<description>IPAWS feed not yet activated. Open the infra-TAK Configurator and click Deploy IPAWS.</description>' +\n    '</Document></kml>';\n  msg.headers = { 'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8' };\n  return msg;\n}\nvar cache = global.get('ipaws_kml_cache');\nif (!cache || !cache.kml) {\n  var mins = cfg.pollInterval || 1;\n  msg.payload = '<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document>' +\n    '<name>IPAWS Alerts (initializing)</name>' +\n    '<description>Feed is initializing \u2014 first build within ' + mins + ' minute(s). Check back shortly.</description>' +\n    '</Document></kml>';\n  msg.headers = { 'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8' };\n  return msg;\n}\nmsg.payload = cache.kml;\nmsg.headers = { 'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 240,
+    "wires": [
+      [
+        "flow_ipaws_ho_kml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_ho_kml",
+    "type": "http response",
+    "z": "flow_ipaws",
+    "name": "",
+    "statusCode": "200",
+    "headers": {},
+    "x": 640,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "flow_ipaws_c_cfg",
+    "type": "comment",
+    "z": "flow_ipaws",
+    "name": "\u2500\u2500 Config API  GET/POST /ipaws/config \u2500\u2500",
+    "info": "",
+    "x": 220,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "flow_ipaws_hi_cfg_get",
+    "type": "http in",
+    "z": "flow_ipaws",
+    "name": "GET /ipaws/config",
+    "url": "/ipaws/config",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 380,
+    "wires": [
+      [
+        "flow_ipaws_fn_get_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_fn_get_cfg",
+    "type": "function",
+    "z": "flow_ipaws",
+    "name": "Get IPAWS config",
+    "func": "var cfg = global.get('ipaws_config') || {};\nmsg.payload = { ok: true, config: cfg };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 380,
+    "wires": [
+      [
+        "flow_ipaws_ho_cfg_get"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_ho_cfg_get",
+    "type": "http response",
+    "z": "flow_ipaws",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 660,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "flow_ipaws_hi_cfg_post",
+    "type": "http in",
+    "z": "flow_ipaws",
+    "name": "POST /ipaws/config",
+    "url": "/ipaws/config",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 440,
+    "wires": [
+      [
+        "flow_ipaws_fn_save_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_fn_save_cfg",
+    "type": "function",
+    "z": "flow_ipaws",
+    "name": "Save IPAWS config",
+    "func": "var body = msg.payload || {};\nvar existing = global.get('ipaws_config') || {};\nvar updated = Object.assign({}, existing, body);\nglobal.set('ipaws_config', updated);\n// Reset fetch timestamp so next timer tick triggers immediate re-fetch with new settings\nglobal.set('ipaws_last_fetch', 0);\ntry {\n  function _parseForSnap(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'msg'in v){var m=v.msg;if(typeof m==='string'){try{return JSON.parse(m);}catch(e){return m;}}return m;}if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return v;}}return v;}\n  var _snap = {\n    timestamp:         new Date().toISOString(),\n    arcgis_configs:    _parseForSnap(global.get('arcgis_configs'))    || [],\n    tc_configs:        _parseForSnap(global.get('tc_configs'))        || [],\n    tak_settings:      _parseForSnap(global.get('tak_settings'))      || {},\n    ipaws_config:      _parseForSnap(global.get('ipaws_config'))      || {},\n    pp_configs:        _parseForSnap(global.get('pp_configs'))        || []\n  };\n  // Keep rolling list of up to 10 snapshots in context (no fs required)\n  var _hist = global.get('ctx_backups') || [];\n  if (!Array.isArray(_hist)) _hist = [];\n  _hist.unshift(_snap);\n  if (_hist.length > 10) _hist = _hist.slice(0, 10);\n  global.set('ctx_backups', _hist);\n  // ALSO write the freshest snapshot to the FILESYSTEM (/data/config-backups/latest.json).\n  // ctx_backups lives in global context, so it is wiped along with everything else on a\n  // memory-only context, a full-deploy reset, or a container restart \u2014 which is exactly how\n  // a just-saved config (e.g. a new feed) could end up present as an engine tab but missing\n  // from the Configurator. The on-disk copy survives all of those, and is what Auto-Restore\n  // and Emergency Restore read back. Written synchronously so it is durable before the\n  // client triggers the engine-tab redeploy. (Fixed v0.9.50.)\n  try { var _fsB = global.get('fs'); if (_fsB) { _fsB.mkdirSync('/data/config-backups', { recursive: true }); _fsB.writeFileSync('/data/config-backups/latest.json', JSON.stringify(_snap, null, 2)); } } catch(_fe) { node.warn('latest.json write failed: '+_fe.message); }\n} catch(_be) { node.warn('Config backup failed: '+_be.message); }\nmsg.payload = { ok: true, config: updated };\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 440,
+    "wires": [
+      [
+        "flow_ipaws_ho_cfg_post"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ipaws_ho_cfg_post",
+    "type": "http response",
+    "z": "flow_ipaws",
+    "name": "",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 660,
+    "y": 440,
+    "wires": []
+  }
+]
