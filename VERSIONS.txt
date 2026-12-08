@@ -1,0 +1,100 @@
+$ date -Is
+2026-12-07T17:38:48-08:00
+
+$ uname -a
+Linux server 7.0.0-44-generic #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+
+$ dpkg-query -W -f ${Package} ${Version}\n takserver caddy
+caddy 2.11.9
+takserver 5.8-RELEASE105
+
+$ /usr/lib/postgresql/18/bin/postgres --version
+postgres (PostgreSQL) 18.7 (Ubuntu 18.7-1.pgdg24.04+5)
+
+$ java -version
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment (build 17.0.21.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 17.0.21.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+
+$ git -C /opt/infratak describe --tags --always
+v10.4.13-alpha
+
+$ git -C /opt/infratak rev-parse HEAD
+1ecbcf18d3ea56115af0982eb7d6db90420eb54e
+
+$ git -C /opt/infratak remote -v
+origin	https://github.com/takwerx/infra-TAK.git (fetch)
+origin	https://github.com/takwerx/infra-TAK.git (push)
+
+$ git -C /opt/infratak status --porcelain
+?? .shims/
+?? app.py.bak-evening-20260911
+?? app.py.bak-media-rtsp-28554
+?? scripts/guarddog/_gd-tak-lib.sh.bak-ldapgate-20260910
+?? scripts/guarddog/_gd-tak-lib.sh.bak-ldapgate-20260911
+?? scripts/guarddog/tak-boot-heal.sh
+?? scripts/guarddog/tak-boot-health.sh
+?? scripts/guarddog/tak-boot-sequencer.sh.bak-ldapgate-20260910
+?? scripts/guarddog/tak-boot-sequencer.sh.bak-ldapgate-20260911
+?? scripts/guarddog/tak-client-gate.sh.bak-ldapgate-20260910
+?? scripts/guarddog/tak-client-gate.sh.bak-ldapgate-20260911
+?? scripts/guarddog/tak-post-start.sh.bak-ldapgate-20260910
+?? scripts/guarddog/tak-post-start.sh.bak-ldapgate-20260911
+?? scripts/guarddog/tak-session-watch.sh.bak-ldapgate-20260910
+?? scripts/guarddog/tak-session-watch.sh.bak-ldapgate-20260911
+
+$ git -C /opt/infratak diff --stat
+
+$ git -C /home/takwerx/CloudTAK rev-parse HEAD
+864f86e673f6b05ee9328845660b3052dbb40eac
+
+$ git -C /home/takwerx/CloudTAK describe --tags --always
+v14.5.2
+
+$ git -C /home/takwerx/CloudTAK remote -v
+origin	https://github.com/dfpc-coe/CloudTAK.git (fetch)
+origin	https://github.com/dfpc-coe/CloudTAK.git (push)
+
+$ git -C /home/takwerx/CloudTAK diff --stat -- docker-compose.yml cloudtak.sh api/eslint.config.js app/package.json tasks/pmtiles/Dockerfile.compose
+ app/package.json                 |  4 ++--
+ docker-compose.yml               | 17 ++++++++++-------
+ tasks/pmtiles/Dockerfile.compose |  2 +-
+ 3 files changed, 13 insertions(+), 10 deletions(-)
+
+$ git -C /home/takwerx/TAK-Portal rev-parse HEAD
+5e699d0f24853028d7ab4d576bcc843c37df07ec
+
+$ git -C /home/takwerx/TAK-Portal describe --tags --always
+2.1.6
+
+$ git -C /home/takwerx/TAK-Portal remote -v
+origin	https://github.com/ValleyTacticalSolutions/TAK-Portal.git (fetch)
+origin	https://github.com/ValleyTacticalSolutions/TAK-Portal.git (push)
+
+$ git -C /home/takwerx/TAK-Portal diff --stat
+ docker-compose.yml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ docker ps -a --format {{.Names}}	{{.Image}}	{{.Status}}
+tak-portal	tak-portal-tak-portal	Up 7 hours
+tak-portal-worker	tak-portal-tak-portal-worker	Up 7 hours (healthy)
+cloudtak-tiles-1	cloudtak-tiles	Up 3 days
+cloudtak-retention-1	cloudtak-retention	Up 3 days
+authentik-ldap-1	ghcr.io/goauthentik/ldap:2026.8.5	Up 3 days (healthy)
+cloudtak-media-1	ghcr.io/dfpc-coe/media-infra:v9.15.1	Up 3 days
+cloudtak-events-1	cloudtak-events	Up 3 days
+cloudtak-api-1	cloudtak-api	Up 3 days
+cloudtak-store-1	dxflrs/garage:v2.4.1	Up 3 days
+cloudtak-postgis-1	postgis/postgis:17-3.7-alpine	Up 3 days
+tak-portal-postgres	postgres:18-alpine	Up 3 days (healthy)
+nodered	nodered/node-red:5.0.10	Up 3 days (healthy)
+authentik-postgresql-1	postgres:16-alpine	Up 3 days (healthy)
+authentik-worker-1	ghcr.io/goauthentik/server:2026.8.5	Up 3 days (healthy)
+authentik-server-1	ghcr.io/goauthentik/server:2026.8.5	Up 3 days (healthy)
+authentik-pgbouncer-1	edoburu/pgbouncer:v1.25.1-p0	Up 3 days (healthy)
+authentik-redis-1	redis:alpine	Up 3 days (healthy)
+rollback-nodered-5.0.9-20261120	nodered/node-red:5.0.9	Exited (137) 2 weeks ago
+rollback-nodered-20261102-node2418	nodered/node-red:latest	Exited (143) 5 weeks ago
+bak-authentik-ldap-20260827-1053	ghcr.io/goauthentik/ldap:2026.5.3	Exited (137) 2 weeks ago
+rollback-nodered-20260827	6cb1b27fa5a8	Exited (137) 5 weeks ago
+mumble-server	mumblevoip/mumble-server:latest	Up 3 days

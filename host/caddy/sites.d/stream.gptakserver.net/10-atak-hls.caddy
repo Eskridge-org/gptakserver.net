@@ -1,0 +1,12 @@
+# ATAK plays camera HLS with no Authentik session.
+# infra-TAK v10.2.6 sends /hls-proxy through the web-editor login.
+# This host's phones use https://stream.gptakserver.net/hls-proxy/<path>/index.m3u8?cookieCheck=1
+# against host MediaMTX, which already allows anonymous reads of the camera prefixes.
+handle_path /hls-proxy/* {
+	reverse_proxy https://127.0.0.1:8888 {
+		transport http {
+			tls_server_name stream.gptakserver.net
+		}
+		header_down Location ^ /hls-proxy
+	}
+}

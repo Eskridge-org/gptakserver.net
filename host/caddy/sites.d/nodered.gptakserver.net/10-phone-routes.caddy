@@ -1,0 +1,6 @@
+# Phone routes. ATAK and a browser fetch these with no Authentik session.
+# The editor and /beacons/status stay behind the login in the generated site block.
+@phone_public path /ipaws/alerts.kml /icons/ipaws/* /outages/* /rivers/* /alertwest/* /towerview/* /tripcheck/* /roxyann/* /airportcams/* /kdrv/* /maps/* /beacons/hamalert /beacons/hamalert/*
+handle @phone_public {
+	reverse_proxy 127.0.0.1:1880
+}

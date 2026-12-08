@@ -1,0 +1,15 @@
+# Secrets and material this backup must never grow to include.
+.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+*.cer
+*.dump
+*.sql
+flows_cred.json
+credentials.json
+*.bak
+__pycache__/

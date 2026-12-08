@@ -1,0 +1,11 @@
+# Per-site Caddy directives that survive every infra-TAK Caddyfile regeneration (GH #176).
+# Every *.caddy file in /etc/caddy/sites.d/<host>/ is imported as the FIRST line of that
+# host's site block, e.g. /etc/caddy/sites.d/map.example.com/10-print.caddy:
+#   @cloudtak_print path /print-api /print-api/*
+#   handle @cloudtak_print {
+#       reverse_proxy 127.0.0.1:5010
+#   }
+# <host> is the site address exactly as it appears in /etc/caddy/Caddyfile.
+# Files must be readable by caddy (0644). Apply with Reload on the infra-TAK Caddy page.
+# If a file here makes the Caddyfile invalid, infra-TAK's next regeneration leaves
+# ALL includes out (so every site keeps working) and says why on the Caddy page.

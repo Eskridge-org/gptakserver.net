@@ -1,0 +1,11 @@
+# Caddy snippets that survive every infra-TAK Caddyfile regeneration (GH #176).
+# Every *.caddy file in this folder is imported at the top of /etc/caddy/Caddyfile,
+# right after the global options. Define named snippets here, e.g.
+#   (cloudtak_print) {
+#       @cloudtak_print path /print-api /print-api/*
+#       handle @cloudtak_print {
+#           reverse_proxy 127.0.0.1:5010
+#       }
+#   }
+# and use them from a per-site file in /etc/caddy/sites.d/<host>/.
+# Files must be readable by caddy (0644). Apply with Reload on the infra-TAK Caddy page.
