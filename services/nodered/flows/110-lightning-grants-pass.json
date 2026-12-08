@@ -1,0 +1,98 @@
+[
+  {
+    "id": "flow_lightning",
+    "type": "tab",
+    "label": "Lightning (Grants Pass)",
+    "disabled": false,
+    "info": "Blitzortung.org / Lightningmaps.org live strikes within 60 mi of Grants Pass, OR \u2192 TAK streaming CoT."
+  },
+  {
+    "id": "flow_lightning_inj_start",
+    "type": "inject",
+    "z": "flow_lightning",
+    "name": "Reconnect check every 5 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "300",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 170,
+    "y": 100,
+    "wires": [
+      [
+        "flow_lightning_fn_start"
+      ]
+    ]
+  },
+  {
+    "id": "flow_lightning_fn_start",
+    "type": "function",
+    "z": "flow_lightning",
+    "name": "Connect Blitzortung feed",
+    "func": "var CFG = {\n  centerLat: 42.4391,\n  centerLon: -123.3273,\n  radiusMi: 60,\n  configName: 'Lightning \u2014 Grants Pass 60mi',\n  cotType: 'a-u-G-E-W',\n  iconsetpath: 'ad78aafb-83a6-4c07-b2b9-a897a8b6a38f/Shapes/thunderstorm.png',\n  staleSec: 600,\n  mqttHost: 'blitzortung.ha.sed.pl',\n  mqttPort: 1883,\n  mqttTopics: [\n    'blitzortung/1.1/9/p/r/#',\n    'blitzortung/1.1/9/p/x/#',\n    'blitzortung/1.1/9/r/3/#',\n    'blitzortung/1.1/9/r/8/#',\n    'blitzortung/1.1/9/r/9/#'\n  ],\n  wsUrls: [\n    'wss://ws1.blitzortung.org:3000/',\n    'wss://ws7.blitzortung.org:3000/',\n    'wss://ws8.blitzortung.org:3000/'\n  ]\n};\n\nfunction haversineMi(lat1, lon1, lat2, lon2) {\n  var R = 3958.7613;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)\n    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)\n    * Math.sin(dLon / 2) * Math.sin(dLon / 2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\n\nfunction takTarget() {\n  var tak = global.get('tak_settings') || {};\n  var host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '').trim()\n    || tak.takHost || 'host.docker.internal';\n  var port = Number(tak.streamingPort || tak.streamPort || 8089);\n  return { host: host, port: port };\n}\n\nfunction closeClients() {\n  var mqttC = context.get('lm_mqtt');\n  if (mqttC) { try { mqttC.end(true); } catch (_e) {} context.set('lm_mqtt', null); }\n  var wsC = context.get('lm_ws');\n  if (wsC) { try { wsC.terminate(); } catch (_e2) {} context.set('lm_ws', null); }\n}\n\nfunction emitStrike(raw, source) {\n  var lat = Number(raw.lat);\n  var lon = Number(raw.lon);\n  if (!(lat > -90 && lat < 90) || !(lon > -180 && lon < 180)) return;\n  var distMi = haversineMi(CFG.centerLat, CFG.centerLon, lat, lon);\n  if (distMi > CFG.radiusMi) return;\n\n  var seen = context.get('lm_seen') || {};\n  var key = String(raw.time || (lat + ',' + lon));\n  if (seen[key]) return;\n  seen[key] = Date.now();\n  var keys = Object.keys(seen);\n  if (keys.length > 5000) {\n    keys.sort(function(a, b) { return seen[a] - seen[b]; });\n    keys.slice(0, keys.length - 3000).forEach(function(k) { delete seen[k]; });\n  }\n  context.set('lm_seen', seen);\n\n  var now = new Date();\n  var nowIso = now.toISOString();\n  var staleIso = new Date(now.getTime() + CFG.staleSec * 1000).toISOString();\n  var uid = 'LM-' + key.replace(/[^0-9A-Za-z_-]/g, '');\n  var pol = Number(raw.pol || 0);\n  var polTxt = pol > 0 ? '+' : (pol < 0 ? '-' : '?');\n  var alt = (raw.alt != null && !isNaN(Number(raw.alt))) ? Number(raw.alt) : 0;\n  var tgt = takTarget();\n  var groupAttr = [\n    { _attributes: { name: 'LIGHTNING', role: 'Team Member' } }\n  ];\n\n  node.send({\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: uid, type: CFG.cotType, how: 'm-g',\n          time: nowIso, start: nowIso, stale: staleIso\n        },\n        point: {\n          _attributes: {\n            lat: String(lat), lon: String(lon),\n            hae: String(alt), ce: '9999999.0', le: '9999999.0'\n          }\n        },\n        detail: {\n          __group: groupAttr,\n          contact: [{ _attributes: { callsign: 'LIGHTNING' } }],\n          remarks: 'Lightning strike (' + polTxt + ') \u2014 ' + distMi.toFixed(1) + ' mi from Grants Pass \u2014 lightningmaps.org',\n          usericon: [{ _attributes: { iconsetpath: CFG.iconsetpath } }],\n          precisionlocation: [{ _attributes: { altsrc: 'GPS' } }]\n        }\n      }\n    },\n    host: tgt.host,\n    port: tgt.port,\n    topic: CFG.configName,\n    _config: { configName: CFG.configName }\n  });\n  node.status({ fill: 'green', shape: 'dot', text: 'strike ' + distMi.toFixed(0) + 'mi via ' + source });\n}\n\nfunction startMqtt() {\n  var url = 'mqtt://' + CFG.mqttHost + ':' + CFG.mqttPort;\n  var client = mqtt.connect(url, { reconnectPeriod: 15000, connectTimeout: 10000 });\n  context.set('lm_mqtt', client);\n  client.on('connect', function() {\n    node.warn('Lightning MQTT connected \u2014 ' + CFG.mqttTopics.length + ' geohash topics (60mi Grants Pass)');\n    CFG.mqttTopics.forEach(function(t) { client.subscribe(t); });\n    node.status({ fill: 'blue', shape: 'dot', text: 'MQTT live' });\n  });\n  client.on('message', function(_topic, payload) {\n    try { emitStrike(JSON.parse(String(payload)), 'mqtt'); } catch (e) { /* ignore */ }\n  });\n  client.on('error', function(err) {\n    node.warn('Lightning MQTT error: ' + (err && err.message ? err.message : err));\n  });\n}\n\nvar wsIdx = 0;\nfunction startWs() {\n  if (wsIdx >= CFG.wsUrls.length) wsIdx = 0;\n  var url = CFG.wsUrls[wsIdx++];\n  var ws = new WebSocket(url, { handshakeTimeout: 12000 });\n  context.set('lm_ws', ws);\n  var handedOff = false;\n  function retryLater() {\n    if (handedOff) return;\n    handedOff = true;\n    if (context.get('lm_ws') === ws) context.set('lm_ws', null);\n    setTimeout(function() {\n      if (context.get('lm_ws')) return;\n      startWs();\n    }, 60000);\n  }\n  ws.on('open', function() {\n    node.warn('Lightning websocket connected: ' + url);\n    try { ws.send(JSON.stringify({ time: 0 })); } catch (e) { /* ignore */ }\n    node.status({ fill: 'green', shape: 'ring', text: 'WS + MQTT' });\n  });\n  ws.on('message', function(data) {\n    try { emitStrike(JSON.parse(String(data)), 'ws'); } catch (e) { /* ignore */ }\n  });\n  ws.on('error', function() {\n    try { ws.terminate(); } catch (_e) {}\n  });\n  ws.on('close', function() {\n    retryLater();\n  });\n}\n\nfunction mqttLive(c) {\n  return !!(c && typeof c.subscribe === 'function' && (c.connected || c.reconnecting) && !c.disconnecting);\n}\nfunction wsLive(c) {\n  return !!(c && typeof c.terminate === 'function' && c.readyState !== 2 && c.readyState !== 3);\n}\n\nvar restarted = false;\nvar mqttC = context.get('lm_mqtt');\nif (!mqttLive(mqttC)) {\n  if (mqttC && typeof mqttC.end === 'function') {\n    try { mqttC.end(true); } catch (_e) {}\n  }\n  startMqtt();\n  restarted = true;\n}\nvar wsC = context.get('lm_ws');\nif (!wsLive(wsC)) {\n  if (wsC && typeof wsC.terminate === 'function') {\n    try { wsC.terminate(); } catch (_e2) {}\n  }\n  context.set('lm_ws', null);\n  wsIdx = 0;\n  startWs();\n  restarted = true;\n}\nif (restarted) {\n  node.warn('Lightning feed check restarted a dropped socket \u2014 Grants Pass 60mi');\n} else {\n  node.status({ fill: 'green', shape: 'dot', text: 'lightning live' });\n}\nreturn null;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "var mqttC = context.get('lm_mqtt');\nif (mqttC) { try { mqttC.end(true); } catch (_e) {} context.set('lm_mqtt', null); }\nvar wsC = context.get('lm_ws');\nif (wsC) { try { wsC.terminate(); } catch (_e2) {} context.set('lm_ws', null); }",
+    "libs": [
+      {
+        "var": "mqtt",
+        "module": "mqtt"
+      },
+      {
+        "var": "WebSocket",
+        "module": "ws"
+      }
+    ],
+    "x": 420,
+    "y": 100,
+    "wires": [
+      [
+        "flow_lightning_fn_cot"
+      ]
+    ]
+  },
+  {
+    "id": "flow_lightning_fn_cot",
+    "type": "function",
+    "z": "flow_lightning",
+    "name": "CoT JSON -> XML",
+    "func": "var e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = e.point._attributes;\nvar d = e.detail || {};\n\nvar xml = '<event version=\"' + a.version + '\" uid=\"' + a.uid + '\" type=\"' + a.type + '\"'\n  + ' how=\"' + a.how + '\" time=\"' + a.time + '\" start=\"' + a.start + '\" stale=\"' + a.stale + '\">'\n  + '<point lat=\"' + p.lat + '\" lon=\"' + p.lon + '\" hae=\"' + p.hae + '\" ce=\"' + p.ce + '\" le=\"' + p.le + '\"/>'\n  + '<detail>';\n\nif (d.contact && d.contact[0]) xml += '<contact callsign=\"' + d.contact[0]._attributes.callsign + '\"/>';\nif (d.remarks != null) xml += '<remarks>' + String(d.remarks).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</remarks>';\nif (d.usericon && d.usericon[0]) xml += '<usericon iconsetpath=\"' + d.usericon[0]._attributes.iconsetpath + '\"/>';\nif (d.precisionlocation && d.precisionlocation[0]) xml += '<precisionlocation altsrc=\"' + d.precisionlocation[0]._attributes.altsrc + '\"/>';\nif (d.__group && d.__group.length) {\n  for (var gi = 0; gi < d.__group.length; gi++) {\n    var ga = d.__group[gi]._attributes || {};\n    xml += '<__group name=\"' + String(ga.name || '').replace(/\"/g,'&quot;') + '\" role=\"' + String(ga.role || 'Team Member') + '\"/>';\n  }\n}\nvar _flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (_flowName) {\n  var _flowEsc = String(_flowName).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\"/g,'&quot;');\n  xml += '<__nodered flow=\"' + _flowEsc + '\"/>';\n}\nxml += '</detail></event>\\n';\n\nmsg.payload = Buffer.from(xml, 'utf8');\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 700,
+    "y": 100,
+    "wires": [
+      [
+        "flow_lightning_tcp"
+      ]
+    ]
+  },
+  {
+    "id": "flow_lightning_tcp",
+    "type": "tcp out",
+    "z": "flow_lightning",
+    "name": "CoT \u2192 TAK :8089",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_lightning",
+    "x": 930,
+    "y": 100,
+    "wires": []
+  }
+]

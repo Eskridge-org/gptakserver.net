@@ -1,0 +1,329 @@
+[
+  {
+    "id": "flow_beacons",
+    "type": "tab",
+    "label": "Beacons (Southern Oregon)",
+    "disabled": false,
+    "info": "Every band and mode PSK Reporter reports for Southern Oregon (CN72/CN81/CN82/CN83/CN92) \u2192 TAK BEACONS channel.\nSources: PSK Reporter MQTT (live) + HTTP poll, optional HamAlert webhook.\nHAM operators only (Authentik tak_BEACONS). Admin can grant the channel.\nHamAlert URL: https://nodered.gptakserver.net/beacons/hamalert?token=REDACTED&call={callsign}&spotter={spotter}&freq={frequency}&mode={mode}&source={source}\nStatus: https://nodered.gptakserver.net/beacons/status"
+  },
+  {
+    "id": "flow_beacons_inj_start",
+    "type": "inject",
+    "z": "flow_beacons",
+    "name": "Start MQTT on deploy",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str",
+        "v": "start"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "start",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 80,
+    "wires": [
+      [
+        "flow_beacons_fn_engine"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_inj_poll",
+    "type": "inject",
+    "z": "flow_beacons",
+    "name": "PSK HTTP every 5 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "300",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "20",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 160,
+    "wires": [
+      [
+        "flow_beacons_fn_url"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_inj_test",
+    "type": "inject",
+    "z": "flow_beacons",
+    "name": "Test spot (WA7X \u2192 CN82)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0",
+    "topic": "",
+    "payload": "{\"tx\": \"WA7X\", \"rx\": \"W7TEST\", \"txGrid\": \"DM49ho\", \"rxGrid\": \"CN82nk\", \"freq\": 50070000, \"mode\": \"CW\", \"snr\": 6, \"source\": \"test\"}",
+    "payloadType": "json",
+    "x": 190,
+    "y": 240,
+    "wires": [
+      [
+        "flow_beacons_fn_engine"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_fn_url",
+    "type": "function",
+    "z": "flow_beacons",
+    "name": "PSK query URL",
+    "func": "var grids = ['CN82', 'CN81', 'CN72', 'CN83', 'CN92'];\nvar i = context.get('idx') || 0;\ncontext.set('idx', i + 1);\nvar grid = grids[i % grids.length];\nmsg.url = 'https://retrieve.pskreporter.info/query'\n  + '?modify=grid&callsign=' + grid\n  + '&flowStartSeconds=-900&rronly=1&noactive=1&rptlimit=250'\n  + '&appcontact=devin%40eskridge.org';\nmsg.method = 'GET';\nmsg.headers = { Accept: 'application/xml' };\nnode.status({ fill: 'blue', shape: 'ring', text: 'poll all bands ' + grid });\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 160,
+    "wires": [
+      [
+        "flow_beacons_http"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_http",
+    "type": "http request",
+    "z": "flow_beacons",
+    "name": "GET PSK Reporter",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 660,
+    "y": 160,
+    "wires": [
+      [
+        "flow_beacons_fn_pskr"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_fn_pskr",
+    "type": "function",
+    "z": "flow_beacons",
+    "name": "Parse PSK XML",
+    "func": "var xml = typeof msg.payload === 'string' ? msg.payload\n  : (Buffer.isBuffer(msg.payload) ? msg.payload.toString('utf8') : String(msg.payload || ''));\nvar spots = [];\nvar re = /<receptionReport\\b([^>]*)\\/?>/g;\nvar m;\nwhile ((m = re.exec(xml))) {\n  var attrs = m[1] || '';\n  function attr(name) {\n    var mm = attrs.match(new RegExp(name + '=\"([^\"]*)\"'));\n    return mm ? mm[1] : '';\n  }\n  spots.push({\n    tx: attr('senderCallsign'),\n    rx: attr('receiverCallsign'),\n    txGrid: attr('senderLocator'),\n    rxGrid: attr('receiverLocator'),\n    freq: attr('frequency'),\n    mode: attr('mode') || '',\n    snr: attr('sNR') || attr('snr'),\n    source: 'psk-http',\n    time: attr('flowStartSeconds')\n  });\n}\nif (!spots.length) {\n  node.status({ fill: 'grey', shape: 'ring', text: 'psk http 0' });\n  return null;\n}\nnode.status({ fill: 'blue', shape: 'dot', text: 'psk http ' + spots.length });\nreturn spots.map(function(s) { return { payload: s }; });\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 880,
+    "y": 160,
+    "wires": [
+      [
+        "flow_beacons_fn_engine"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_fn_engine",
+    "type": "function",
+    "z": "flow_beacons",
+    "name": "Filter + CoT (all bands / SoOre)",
+    "func": "var CFG = {\n  centerLat: 42.4391,\n  centerLon: -123.3273,\n  configName: 'Beacons \u2014 Southern Oregon',\n  cotType: 'a-f-G-I-S-R',\n  iconsetpath: '34ae1613-9645-4222-a9d2-e5f243dea2865/Buildings/tower.png',\n  staleSec: 1200,\n  pinThrottleMs: 120000,\n  chatBeaconMs: 30 * 60 * 1000,\n  chatOpeningMs: 15 * 60 * 1000,\n  sooreGrids: ['CN72', 'CN81', 'CN82', 'CN83', 'CN92'],\n  mqttUrl: 'mqtt://mqtt.pskreporter.info:1883',\n  groupName: 'BEACONS',\n  chatCall: 'BEACONS',\n  pskrContact: 'devin@eskridge.org'\n};\n\nvar KNOWN = {\n  KA7BGR: { freq: 50.075, freq10: 28.296, grid: 'CN82nk', name: 'Central Point OR' },\n  K6CS:   { freq: 50.076, grid: 'CN80tp', name: '6m beacon CN80' },\n  AG6QV:  { freq: 50.080, grid: 'CN87tl', name: 'Burien WA' },\n  W7PFR:  { freq: 50.075, grid: 'CN86',   name: 'Mineral WA' },\n  K6FRC:  { freq: 50.080, grid: 'CM97hp', name: 'K6FRC 6m' },\n  WA7X:   { freq: 50.070, grid: 'DM49ho', name: 'Fairview UT' },\n  W6NIF:  { freq: 50.072, grid: 'DM06mm', name: 'W6NIF 6m' },\n  VE7UTS: { freq: 50.0565, grid: 'CN89li', name: 'Vancouver BC' },\n  VE7SAR: { freq: 50.070, grid: 'CN89oc', name: 'Surrey BC' },\n  VE7BEE: { freq: 50.060, grid: 'DN09cf', name: 'Okanogan' },\n  W7HAH:  { freq: 50.0625, grid: 'DN26wg', name: 'Marion MT' },\n  WA9WSJ: { freq: 50.072, grid: 'DN13up', name: 'Boise ID' },\n  VE7RAN: { freq: 50.150, grid: 'DO11',   name: 'Penticton BC' },\n  VE6AMC: { freq: 50.075, grid: 'DO21vb', name: 'Calgary AB' },\n  AA1OV:  { freq: 50.075, grid: 'DM41tw', name: 'AA1OV 6m' },\n  N7DGI:  { freq: 50.072, grid: 'DN62tt', name: 'N7DGI 6m' },\n  K1EB:   { freq: 50.079, grid: 'DM43mm', name: 'K1EB 6m' },\n  XE2K:   { freq: 50.016, grid: 'DM22fp', name: 'XE2K 6m' },\n  XE1H:   { freq: 50.080, grid: 'DL80hq', name: 'XE1H 6m' },\n  KL7KY:  { freq: 50.063, grid: 'BP51en', name: 'Wasilla AK' },\n  VE7FG:  { freq: 50.033, grid: 'CO83',   name: 'Prince George BC' },\n  W7BAS:  { freq: 50.069, grid: 'CN87tg', name: 'Tacoma WA' },\n  KH6HI:  { freq: 50.064, grid: 'BL01',   name: 'Hawaii' },\n  K7CA:   { freq: 50.060, grid: 'DM26kc', name: 'Las Vegas NV' },\n  KB6BKN: { freq: 50.063, grid: 'CM88rc', name: 'San Francisco Bay CA' },\n  KA0CDN: { freq: 50.065, grid: 'DM79os', name: 'Colorado' },\n  XE2O:   { freq: 50.068, grid: 'EL05',   name: 'Mexico' },\n  TI2NA:  { freq: 50.079, grid: 'EJ89bx', name: 'Costa Rica' },\n  W7IEW:  { freq: 28.285, grid: 'CN87mc', name: 'Olympia WA 10m' },\n  K7FL:   { freq: 28.2985, grid: 'DM26jb', name: 'Las Vegas NV 10m' },\n  '4U1UN': { freq: 28.200, grid: 'FN30', name: 'IBP United Nations NY' },\n  VE8AT:  { freq: 28.200, grid: 'CP38', name: 'IBP Canada' },\n  W6WX:   { freq: 28.200, grid: 'CM97', name: 'IBP California' },\n  KH6RS:  { freq: 28.200, grid: 'BL11', name: 'IBP Hawaii' },\n  KH6WO:  { freq: 28.200, grid: 'BL11', name: 'IBP Hawaii' },\n  ZL6B:   { freq: 28.200, grid: 'RE66', name: 'IBP New Zealand' },\n  VK6RBP: { freq: 28.200, grid: 'OF78', name: 'IBP Australia' },\n  JA2IGY: { freq: 28.200, grid: 'PM84', name: 'IBP Japan' },\n  RR9O:   { freq: 28.200, grid: 'NO14', name: 'IBP Russia' },\n  VR2B:   { freq: 28.200, grid: 'OL72', name: 'IBP Hong Kong' },\n  '4X6TU': { freq: 28.200, grid: 'KM72', name: 'IBP Israel' },\n  OH2B:   { freq: 28.200, grid: 'KP20', name: 'IBP Finland' },\n  CS3B:   { freq: 28.200, grid: 'IM12', name: 'IBP Madeira' },\n  ZS6DN:  { freq: 28.200, grid: 'KG44', name: 'IBP South Africa' },\n  '5Z4B': { freq: 28.200, grid: 'KI88', name: 'IBP Kenya' },\n  '4S7B': { freq: 28.200, grid: 'MJ96', name: 'IBP Sri Lanka' },\n  OA4B:   { freq: 28.200, grid: 'FH17', name: 'IBP Peru' },\n  LU4AA:  { freq: 28.200, grid: 'GF05', name: 'IBP Argentina' },\n  YV5B:   { freq: 28.200, grid: 'FK60', name: 'IBP Venezuela' }\n};\n\nfunction takTarget() {\n  var tak = global.get('tak_settings') || {};\n  var host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '').trim()\n    || tak.takHost || 'host.docker.internal';\n  var port = Number(tak.streamingPort || tak.streamPort || 8089);\n  return { host: host, port: port };\n}\n\nfunction normCall(c) {\n  return String(c || '').toUpperCase().replace(/\\/B\\b/, '').replace(/-.*$/, '').trim();\n}\n\nfunction grid4(g) {\n  var s = String(g || '').toUpperCase().replace(/[^A-Z0-9]/g, '');\n  return s.length >= 4 ? s.slice(0, 4) : '';\n}\n\nfunction isSoore(g) {\n  var g4 = grid4(g);\n  if (!g4) return false;\n  return CFG.sooreGrids.indexOf(g4) >= 0;\n}\n\nfunction gridToLatLon(grid) {\n  var g = String(grid || '').toUpperCase().replace(/[^A-Z0-9]/g, '');\n  if (g.length < 4) return null;\n  var lon = -180 + (g.charCodeAt(0) - 65) * 20 + parseInt(g.charAt(2), 10) * 2;\n  var lat = -90 + (g.charCodeAt(1) - 65) * 10 + parseInt(g.charAt(3), 10) * 1;\n  var lonW = 2, latH = 1;\n  if (g.length >= 6) {\n    lon += (g.charCodeAt(4) - 65) * (2 / 24);\n    lat += (g.charCodeAt(5) - 65) * (1 / 24);\n    lonW = 2 / 24;\n    latH = 1 / 24;\n  }\n  return { lat: lat + latH / 2, lon: lon + lonW / 2 };\n}\n\nfunction haversineKm(lat1, lon1, lat2, lon2) {\n  var R = 6371.0088;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)\n    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)\n    * Math.sin(dLon / 2) * Math.sin(dLon / 2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\n\nfunction freqHz(v) {\n  var n = Number(v);\n  if (!isFinite(n) || n <= 0) return 0;\n  if (n >= 1000000) return Math.round(n);\n  if (n >= 1000) return Math.round(n * 1000);\n  return Math.round(n * 1e6);\n}\n\nvar BANDS = [\n  [135700, 137800, '2200m'],\n  [472000, 479000, '630m'],\n  [1800000, 2000000, '160m'],\n  [3500000, 4000000, '80m'],\n  [5300000, 5450000, '60m'],\n  [7000000, 7300000, '40m'],\n  [10100000, 10150000, '30m'],\n  [14000000, 14350000, '20m'],\n  [18068000, 18168000, '17m'],\n  [21000000, 21450000, '15m'],\n  [24890000, 24990000, '12m'],\n  [28000000, 29700000, '10m'],\n  [50000000, 54000000, '6m'],\n  [70000000, 70500000, '4m'],\n  [144000000, 148000000, '2m'],\n  [222000000, 225000000, '1.25m'],\n  [420000000, 450000000, '70cm'],\n  [902000000, 928000000, '33cm'],\n  [1240000000, 1300000000, '23cm'],\n  [2300000000, 2450000000, '13cm'],\n  [3300000000, 3500000000, '9cm'],\n  [5650000000, 5925000000, '6cm'],\n  [10000000000, 10500000000, '3cm']\n];\n\nfunction bandTag(hz, reported) {\n  var b = String(reported || '').trim();\n  if (b && b !== '?') return b;\n  var i;\n  for (i = 0; i < BANDS.length; i++) {\n    if (hz >= BANDS[i][0] && hz <= BANDS[i][1]) return BANDS[i][2];\n  }\n  if (hz >= 1000000) return (hz / 1e6).toFixed(3) + 'MHz';\n  return 'rf';\n}\n\nfunction gridTopics() {\n  var topics = [];\n  CFG.sooreGrids.forEach(function(g) {\n    topics.push('pskr/filter/v2/+/+/+/+/' + g + '/#');\n    topics.push('pskr/filter/v2/+/+/+/+/+/' + g + '/#');\n  });\n  return topics;\n}\n\nfunction isBeaconFreq(hz) {\n  return (hz >= 50000000 && hz <= 50080000) || (hz >= 28200000 && hz <= 28300000);\n}\n\nfunction stats() {\n  var s = global.get('beacons_stats') || {\n    mqtt: 'down',\n    spotsIn: 0,\n    pins: 0,\n    chats: 0,\n    lastSpot: null,\n    lastPin: null,\n    lastError: null\n  };\n  return s;\n}\n\nfunction saveStats(s) { global.set('beacons_stats', s); }\n\nfunction throttle(mapName, key, ms) {\n  var m = context.get(mapName) || {};\n  var now = Date.now();\n  if (m[key] && (now - m[key]) < ms) return false;\n  m[key] = now;\n  var keys = Object.keys(m);\n  if (keys.length > 2000) {\n    keys.sort(function(a, b) { return m[a] - m[b]; });\n    keys.slice(0, keys.length - 1200).forEach(function(k) { delete m[k]; });\n  }\n  context.set(mapName, m);\n  return true;\n}\n\nfunction emitCot(event, extra) {\n  var tgt = takTarget();\n  var msg = {\n    payload: { event: event },\n    host: tgt.host,\n    port: tgt.port,\n    topic: CFG.configName,\n    _config: { configName: CFG.configName }\n  };\n  if (extra) {\n    Object.keys(extra).forEach(function(k) { msg[k] = extra[k]; });\n  }\n  node.send(msg);\n}\n\nfunction processSpot(spot) {\n  if (!spot) return;\n  var tx = normCall(spot.tx);\n  var rx = normCall(spot.rx);\n  if (!tx || !rx || tx === rx) return;\n\n  var hz = freqHz(spot.freq);\n  if (!hz) return;\n\n  var mode = String(spot.mode || '').toUpperCase() || '?';\n  var band = bandTag(hz, spot.band);\n  var txGrid = String(spot.txGrid || (KNOWN[tx] && KNOWN[tx].grid) || '').toUpperCase();\n  var rxGrid = String(spot.rxGrid || '').toUpperCase();\n  var blob = String(spot.comment || '') + ' ' + String(spot.rawText || '');\n  if (!grid4(rxGrid)) {\n    CFG.sooreGrids.forEach(function(g) {\n      if (blob.toUpperCase().indexOf(g) >= 0) rxGrid = g;\n    });\n  }\n  var spotterSt = String(spot.spotterState || '').toUpperCase().replace(/-/g, '_');\n  if (!grid4(rxGrid) && (spotterSt === 'US_OR' || spotterSt === 'USOR')) rxGrid = 'CN82';\n  var known = KNOWN[tx];\n  var beaconish = !!known || isBeaconFreq(hz) || mode === 'CW';\n\n  var rxSoore = isSoore(rxGrid);\n  var txSoore = isSoore(txGrid);\n  if (!rxSoore && !txSoore) return;\n\n  var txLL = gridToLatLon(txGrid);\n  var rxLL = gridToLatLon(rxGrid);\n  var km = (txLL && rxLL) ? haversineKm(txLL.lat, txLL.lon, rxLL.lat, rxLL.lon) : 0;\n\n  var both = rxSoore && txSoore;\n  var inbound = rxSoore && !txSoore;\n  var kind = beaconish ? 'beacon' : 'opening';\n  var dir = both ? 'inside Southern Oregon'\n    : (inbound ? 'heard in Southern Oregon' : 'Southern Oregon getting out');\n  var mhz = (hz / 1e6).toFixed(3);\n  var snr = (spot.snr != null && spot.snr !== '') ? (spot.snr + ' dB') : '';\n  var src = spot.source || 'psk';\n  var tag = band.toUpperCase();\n\n  var center = { lat: CFG.centerLat, lon: CFG.centerLon };\n  var pinLL = (both || inbound) ? (txLL || rxLL || center) : (rxLL || txLL || center);\n\n  var now = new Date();\n  var nowIso = now.toISOString();\n  var staleIso = new Date(now.getTime() + CFG.staleSec * 1000).toISOString();\n  var uidGrid = both ? (grid4(txGrid) || grid4(rxGrid))\n    : (inbound ? grid4(rxGrid) : (grid4(txGrid) || rx));\n  var uid = 'BEACON-' + tag + '-' + tx + '-' + uidGrid;\n  var callsign = (beaconish ? tag + ' ' : band + ' ') + tx;\n  var place = (known && known.name) ? ' (' + known.name + ')' : '';\n  var remarks = band + ' ' + kind + ' \u2014 ' + tx + place + (txGrid ? ' ' + txGrid : '')\n    + ' ' + dir + ' by ' + rx + (rxGrid ? ' ' + rxGrid : '')\n    + ' \u00b7 ' + mhz + ' MHz ' + mode\n    + (snr ? ' ' + snr : '')\n    + (km ? ' \u00b7 ' + Math.round(km) + ' km' : '')\n    + ' \u00b7 ' + src;\n\n  var st = stats();\n  st.spotsIn += 1;\n  st.lastSpot = {\n    tx: tx, rx: rx, txGrid: txGrid, rxGrid: rxGrid,\n    mhz: mhz, mode: mode, band: band, km: km ? Math.round(km) : null,\n    kind: kind, dir: both ? 'local' : (inbound ? 'in' : 'out'), source: src, t: nowIso\n  };\n\n  var groupAttr = [{ _attributes: { name: CFG.groupName, role: 'Team Member' } }];\n\n  if (throttle('pinAt', uid, CFG.pinThrottleMs)) {\n    emitCot({\n      _attributes: {\n        version: '2.0', uid: uid, type: CFG.cotType, how: 'm-g',\n        time: nowIso, start: nowIso, stale: staleIso\n      },\n      point: {\n        _attributes: {\n          lat: String(pinLL.lat.toFixed(5)),\n          lon: String(pinLL.lon.toFixed(5)),\n          hae: '0', ce: '9999999.0', le: '9999999.0'\n        }\n      },\n      detail: {\n        __group: groupAttr,\n        contact: [{ _attributes: { callsign: callsign } }],\n        remarks: remarks,\n        usericon: [{ _attributes: { iconsetpath: CFG.iconsetpath } }],\n        precisionlocation: [{ _attributes: { altsrc: 'GPS' } }]\n      }\n    });\n    st.pins += 1;\n    st.lastPin = callsign;\n  }\n\n  var chatKey = kind === 'beacon' ? ('b:' + band + ':' + tx) : ('open:' + band);\n  var chatMs = kind === 'beacon' ? CFG.chatBeaconMs : CFG.chatOpeningMs;\n  if (throttle('chatAt', chatKey, chatMs)) {\n    var chatUid = 'GeoChat.BEACONS.' + now.getTime();\n    var headline = kind === 'beacon'\n      ? (band + ' BEACON ' + tx + ' ' + dir)\n      : (band + ' OPEN ' + dir);\n    var body = headline + ' \u2014 ' + tx + (txGrid ? ' (' + txGrid + ')' : '')\n      + ' copied by ' + rx + (rxGrid ? ' (' + rxGrid + ')' : '')\n      + ' on ' + mhz + ' ' + mode\n      + (snr ? ' ' + snr : '')\n      + (km ? ', ' + Math.round(km) + ' km' : '')\n      + '.';\n    emitCot({\n      _attributes: {\n        version: '2.0', uid: chatUid, type: 'b-t-f', how: 'h-g-i-g-o',\n        time: nowIso, start: nowIso,\n        stale: new Date(now.getTime() + 3600 * 1000).toISOString()\n      },\n      point: {\n        _attributes: {\n          lat: String(CFG.centerLat), lon: String(CFG.centerLon),\n          hae: '9999999.0', ce: '9999999.0', le: '9999999.0'\n        }\n      },\n      detail: {\n        __group: groupAttr,\n        contact: [{ _attributes: { callsign: CFG.chatCall } }],\n        __chat: [{\n          _attributes: {\n            parent: 'RootContactGroup', groupOwner: 'false',\n            chatroom: CFG.groupName, id: CFG.groupName, senderCallsign: CFG.chatCall\n          },\n          chatgrp: [{ _attributes: { uid0: CFG.chatCall, uid1: CFG.groupName, id: CFG.groupName } }]\n        }],\n        link: [{ _attributes: { uid: CFG.chatCall, type: 'a-f-G-U-C', relation: 'p-p' } }],\n        remarks: { _attributes: { source: CFG.chatCall, to: CFG.groupName, time: nowIso }, _text: body },\n        marti: [{ dest: [{ _attributes: { callsign: CFG.groupName } }] }]\n      }\n    }, { _geochat: true });\n    st.chats += 1;\n    node.status({ fill: 'green', shape: 'dot', text: headline + (km ? ' ' + Math.round(km) + 'km' : '') });\n  } else {\n    node.status({ fill: 'blue', shape: 'ring', text: tx + ' \u2192 ' + (rxGrid || rx) });\n  }\n  saveStats(st);\n}\n\nfunction parseMqtt(payload, topic) {\n  var raw = payload;\n  if (Buffer.isBuffer(raw)) raw = raw.toString('utf8');\n  if (typeof raw !== 'string') raw = JSON.stringify(raw);\n  var j;\n  try { j = JSON.parse(raw); } catch (e) { return null; }\n  // Topic is pskr/filter/v2/{band}/{mode}/{tx}/{rx}/{tx_grid}/{rx_grid}/...\n  var parts = String(topic || '').split('/');\n  var topicTxGrid = parts.length > 7 ? parts[7] : '';\n  var topicRxGrid = parts.length > 8 ? parts[8] : '';\n  var snr = (j.rp != null) ? j.rp : (j.snr != null ? j.snr : j.sNR);\n  return {\n    tx: j.sc || j.senderCallsign || j.call || j.callsign,\n    rx: j.rc || j.receiverCallsign || j.spotter,\n    txGrid: j.sl || j.sg || j.senderLocator || j.txGrid || j.grid || topicTxGrid,\n    rxGrid: j.rl || j.rg || j.receiverLocator || j.rxGrid || j.spotterGrid || topicRxGrid,\n    freq: j.f || j.frequency || j.freq,\n    mode: j.md || j.mode,\n    band: j.b || '',\n    snr: snr,\n    source: 'psk-mqtt',\n    time: j.t_tx || j.ts || j.t || j.time\n  };\n}\n\nfunction startMqtt() {\n  var existing = context.get('psk_mqtt');\n  if (existing) {\n    try { existing.end(true); } catch (_e) {}\n    context.set('psk_mqtt', null);\n  }\n  var client = mqtt.connect(CFG.mqttUrl, {\n    reconnectPeriod: 15000,\n    connectTimeout: 12000,\n    clientId: 'gptak-6m-beacons-' + Math.random().toString(16).slice(2, 8)\n  });\n  context.set('psk_mqtt', client);\n  client.on('connect', function() {\n    var topics = gridTopics();\n    topics.forEach(function(t) { client.subscribe(t); });\n    var st = stats();\n    st.mqtt = 'live';\n    st.lastError = null;\n    saveStats(st);\n    node.warn('beacons MQTT connected \u2014 ' + topics.length + ' Southern Oregon grid topics, all bands');\n    node.status({ fill: 'green', shape: 'dot', text: 'MQTT live' });\n  });\n  client.on('message', function(topic, payload) {\n    try { processSpot(parseMqtt(payload, topic)); } catch (e) {\n      var st = stats();\n      st.lastError = String(e && e.message ? e.message : e);\n      saveStats(st);\n    }\n  });\n  client.on('error', function(err) {\n    var st = stats();\n    st.mqtt = 'error';\n    st.lastError = String(err && err.message ? err.message : err);\n    saveStats(st);\n    node.warn('beacons MQTT error: ' + st.lastError);\n    node.status({ fill: 'red', shape: 'ring', text: 'MQTT error' });\n  });\n  client.on('close', function() {\n    var st = stats();\n    if (st.mqtt === 'live') st.mqtt = 'retry';\n    saveStats(st);\n  });\n}\n\nif (msg && msg.topic === 'status') {\n  msg.payload = stats();\n  return msg;\n}\n\nif (msg && msg.topic === 'stop') {\n  var c = context.get('psk_mqtt');\n  if (c) { try { c.end(true); } catch (_e) {} context.set('psk_mqtt', null); }\n  return null;\n}\n\nif (msg && (msg.topic === 'start' || msg.topic === '' || msg.topic == null) && !msg.spot && !(msg.payload && msg.payload.tx)) {\n  startMqtt();\n  return null;\n}\n\nif (msg && msg.spot) {\n  processSpot(msg.spot);\n  return null;\n}\nif (msg && msg.payload && msg.payload.tx) {\n  processSpot(msg.payload);\n  return null;\n}\n\nreturn null;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "var c = context.get('psk_mqtt');\nif (c) { try { c.end(true); } catch (_e) {} context.set('psk_mqtt', null); }\n",
+    "libs": [
+      {
+        "var": "mqtt",
+        "module": "mqtt"
+      }
+    ],
+    "x": 430,
+    "y": 80,
+    "wires": [
+      [
+        "flow_beacons_fn_cot"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_fn_cot",
+    "type": "function",
+    "z": "flow_beacons",
+    "name": "CoT JSON -> XML",
+    "func": "var e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = (e.point && e.point._attributes) || {};\nvar d = e.detail || {};\n\nfunction xmlAttr(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;')\n    .replace(/\"/g, '&quot;')\n    .replace(/</g, '&lt;');\n}\nfunction xmlText(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;');\n}\n\nfunction attrs(obj) {\n  if (!obj) return '';\n  var out = '';\n  Object.keys(obj).forEach(function(k) {\n    if (k.charAt(0) === '_') return;\n    out += ' ' + k + '=\"' + xmlAttr(obj[k]) + '\"';\n  });\n  return out;\n}\n\nfunction emitEl(name, node) {\n  if (node == null) return '';\n  if (typeof node === 'string' || typeof node === 'number') {\n    return '<' + name + '>' + xmlText(node) + '</' + name + '>';\n  }\n  if (Array.isArray(node)) {\n    return node.map(function(n) { return emitEl(name, n); }).join('');\n  }\n  var a = node._attributes || {};\n  var text = node._text;\n  var keys = Object.keys(node).filter(function(k) { return k.charAt(0) !== '_'; });\n  if (!keys.length && text == null) {\n    return '<' + name + attrs(a) + '/>';\n  }\n  var inner = text != null ? xmlText(text) : '';\n  keys.forEach(function(k) { inner += emitEl(k, node[k]); });\n  return '<' + name + attrs(a) + '>' + inner + '</' + name + '>';\n}\n\nvar xml = '<event version=\"' + xmlAttr(a.version) + '\" uid=\"' + xmlAttr(a.uid) + '\" type=\"' + xmlAttr(a.type) + '\"'\n  + ' how=\"' + xmlAttr(a.how) + '\" time=\"' + xmlAttr(a.time) + '\" start=\"' + xmlAttr(a.start) + '\" stale=\"' + xmlAttr(a.stale) + '\">'\n  + '<point lat=\"' + xmlAttr(p.lat) + '\" lon=\"' + xmlAttr(p.lon) + '\" hae=\"' + xmlAttr(p.hae) + '\" ce=\"' + xmlAttr(p.ce) + '\" le=\"' + xmlAttr(p.le) + '\"/>'\n  + '<detail>';\n\nif (d.contact) xml += emitEl('contact', d.contact);\nif (d.__group) xml += emitEl('__group', d.__group);\nif (d.__chat) xml += emitEl('__chat', d.__chat);\nif (d.link) xml += emitEl('link', d.link);\nif (d.usericon) xml += emitEl('usericon', d.usericon);\nif (d.precisionlocation) xml += emitEl('precisionlocation', d.precisionlocation);\nif (d.marti) xml += emitEl('marti', d.marti);\nif (d.remarks != null) {\n  if (typeof d.remarks === 'object') xml += emitEl('remarks', d.remarks);\n  else xml += '<remarks>' + xmlText(d.remarks) + '</remarks>';\n}\nvar flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (flowName) xml += '<__nodered flow=\"' + xmlAttr(flowName) + '\"/>';\nxml += '</detail></event>\\n';\n\nmsg.payload = Buffer.from(xml, 'utf8');\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 700,
+    "y": 80,
+    "wires": [
+      [
+        "flow_beacons_tcp"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_tcp",
+    "type": "tcp out",
+    "z": "flow_beacons",
+    "name": "CoT \u2192 TAK :8089 (BEACONS)",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_beacons",
+    "x": 980,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "flow_beacons_hi_ha",
+    "type": "http in",
+    "z": "flow_beacons",
+    "name": "POST/GET /beacons/hamalert",
+    "url": "/beacons/hamalert",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 340,
+    "wires": [
+      [
+        "flow_beacons_fn_ha"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_hi_ha_post",
+    "type": "http in",
+    "z": "flow_beacons",
+    "name": "POST /beacons/hamalert",
+    "url": "/beacons/hamalert",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 400,
+    "wires": [
+      [
+        "flow_beacons_fn_ha"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_fn_ha",
+    "type": "function",
+    "z": "flow_beacons",
+    "name": "Parse HamAlert",
+    "func": "var EXPECTED = \"07cda47a3d069d1b4ffc4aee380569d1\";\nvar q = {};\ntry {\n  if (msg.req && msg.req.query) q = msg.req.query;\n} catch (_e) {}\nvar body = msg.payload;\nif (typeof body === 'string') {\n  try { body = JSON.parse(body); } catch (_e2) { body = {}; }\n}\nif (!body || typeof body !== 'object' || Buffer.isBuffer(body)) body = {};\n\nfunction header(name) {\n  var h = (msg.req && msg.req.headers) || {};\n  return h[name] || h[name.toLowerCase()] || '';\n}\nfunction pick() {\n  for (var i = 0; i < arguments.length; i++) {\n    if (arguments[i] != null && String(arguments[i]) !== '') return arguments[i];\n  }\n  return '';\n}\n\nvar got = String(pick(q.token, header('x-beacon-token'), header('x-hamalert-token'), body.token)).trim();\nfunction ack(code, obj) {\n  msg.statusCode = code;\n  msg.headers = { 'Content-Type': 'application/json' };\n  msg.payload = obj;\n  return msg;\n}\n\nif (EXPECTED && got !== EXPECTED) {\n  return [null, ack(401, { ok: false, error: 'bad token' })];\n}\n\nvar spot = {\n  tx: pick(q.call, q.callsign, q.fullCallsign, body.callsign, body.fullCallsign, body.call),\n  rx: pick(q.spotter, q.receiver, body.spotter, body.receiverCallsign),\n  txGrid: pick(q.grid, q.txGrid, body.grid, body.senderLocator),\n  rxGrid: pick(q.spotterGrid, q.rxGrid, body.spotterGrid, body.receiverLocator),\n  freq: pick(q.freq, q.frequency, body.frequency, body.freq),\n  mode: pick(q.mode, q.modeDetail, body.mode, body.modeDetail),\n  snr: pick(q.snr, body.snr),\n  source: 'hamalert:' + (pick(q.source, body.source) || 'url'),\n  time: pick(q.time, body.time),\n  spotterState: pick(q.spotterState, body.spotterState),\n  comment: pick(q.comment, q.rawText, body.comment, body.rawText)\n};\n\nif (!spot.tx || !spot.rx) {\n  return [null, ack(400, { ok: false, error: 'need callsign + spotter' })];\n}\nnode.status({ fill: 'green', shape: 'dot', text: 'hamalert ' + spot.tx });\nreturn [{ payload: spot }, ack(200, { ok: true, tx: spot.tx, rx: spot.rx })];\n",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 370,
+    "wires": [
+      [
+        "flow_beacons_fn_engine"
+      ],
+      [
+        "flow_beacons_ho_ha"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_ho_ha",
+    "type": "http response",
+    "z": "flow_beacons",
+    "name": "HamAlert ack",
+    "statusCode": "",
+    "headers": {},
+    "x": 740,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "flow_beacons_hi_st",
+    "type": "http in",
+    "z": "flow_beacons",
+    "name": "GET /beacons/status",
+    "url": "/beacons/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 480,
+    "wires": [
+      [
+        "flow_beacons_fn_st"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_fn_st",
+    "type": "function",
+    "z": "flow_beacons",
+    "name": "Status JSON",
+    "func": "var st = global.get('beacons_stats') || { mqtt: 'unknown', spotsIn: 0, pins: 0, chats: 0 };\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };\nmsg.payload = {\n  ok: true,\n  channel: 'BEACONS',\n  bands: 'all',\n  modes: 'all',\n  region: 'Southern Oregon CN72/CN81/CN82/CN83/CN92',\n  stats: st\n};\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 480,
+    "wires": [
+      [
+        "flow_beacons_ho_st"
+      ]
+    ]
+  },
+  {
+    "id": "flow_beacons_ho_st",
+    "type": "http response",
+    "z": "flow_beacons",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 660,
+    "y": 480,
+    "wires": []
+  }
+]
