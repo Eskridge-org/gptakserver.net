@@ -15,6 +15,10 @@ rebuild a service. This tree is not a bootable copy of the server. Upstream
 application source is not vendored; the running git revisions are recorded
 in `VERSIONS.txt`.
 
+## Contributors
+
+- [infra-TAK](https://github.com/takwerx/infra-TAK) — the console this host is deployed and managed with.
+
 ## What is included
 
 - TAK Server config from `/opt/tak` (`CoreConfig.xml`, the file-user list with
