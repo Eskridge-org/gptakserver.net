@@ -5,11 +5,15 @@ Sanitized backup of the Grants Pass TAK stack running at
 services are wired: compose files, Caddy, firewall rules, Guard Dog, and the
 host scripts that start and pause the stack.
 
-Passwords, API tokens, private keys, and certificates are removed. Look for
-the literal `REDACTED` where a secret used to be. Put a new value there before
-using a file to rebuild a service. This tree is not a bootable copy of the
-server. Upstream application source is not vendored; the running git revisions
-are recorded in `VERSIONS.txt`.
+Passwords, API tokens, private keys, and certificates are removed. Personal
+account names and contact addresses are removed the same way. Look for the
+literal `REDACTED` where a secret or a personal name used to be. The four
+file-auth people are `redacted-user-1` through `redacted-user-4`. Service
+account names that name a feed, a database role, or a path stay in place so
+the wiring stays readable. Put a new value there before using a file to
+rebuild a service. This tree is not a bootable copy of the server. Upstream
+application source is not vendored; the running git revisions are recorded
+in `VERSIONS.txt`.
 
 ## What is included
 

@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-UA = "gptakserver-missions/1.0 (https://gptakserver.net; devin@eskridge.org)"
+UA = "gptakserver-missions/1.0 (https://gptakserver.net; REDACTED)"
 WFIGS_PERIM = (
     "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
     "WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0"

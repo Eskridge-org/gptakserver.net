@@ -51,7 +51,7 @@ module.exports = {
     adminAuth: {
         type: "credentials",
         users: [{
-            username: "dad",
+            username: "REDACTED",
             password: "REDACTED_BCRYPT",
             permissions: "*"
         }]

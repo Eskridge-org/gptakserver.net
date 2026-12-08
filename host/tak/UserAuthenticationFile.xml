@@ -22,7 +22,7 @@
         <groupList>__ANON__</groupList>
         <groupList>cameras</groupList>
     </User>
-    <User identifier="BryanNB7N" fingerprint="FE:5B:68:6E:46:3E:63:0D:40:2B:5D:EB:DD:5E:CA:B4:9D:1D:4E:40:A2:BC:BD:23:D6:B4:BF:8B:85:05:29:D7" passwordHashed="REDACTED">
+    <User identifier="redacted-user-1" fingerprint="FE:5B:68:6E:46:3E:63:0D:40:2B:5D:EB:DD:5E:CA:B4:9D:1D:4E:40:A2:BC:BD:23:D6:B4:BF:8B:85:05:29:D7" passwordHashed="REDACTED">
         <groupList>OPS</groupList>
         <groupList>BEACONS</groupList>
         <groupList>CAMERAS</groupList>
@@ -37,7 +37,7 @@
         <groupList>Community</groupList>
         <groupList>RIVERS</groupList>
     </User>
-    <User identifier="WaltKC7HEX" fingerprint="CE:98:E4:01:D6:DD:78:8E:D0:E7:64:34:DD:7F:7B:BA:A0:94:5B:A6:60:59:84:7E:D0:2C:E0:58:E4:5D:A8:04" passwordHashed="REDACTED">
+    <User identifier="redacted-user-2" fingerprint="CE:98:E4:01:D6:DD:78:8E:D0:E7:64:34:DD:7F:7B:BA:A0:94:5B:A6:60:59:84:7E:D0:2C:E0:58:E4:5D:A8:04" passwordHashed="REDACTED">
         <groupList>OPS</groupList>
         <groupList>BEACONS</groupList>
         <groupList>CAMERAS</groupList>
@@ -52,7 +52,7 @@
         <groupList>Community</groupList>
         <groupList>RIVERS</groupList>
     </User>
-    <User identifier="NathanKI7EIS" fingerprint="B9:4C:23:DD:82:5A:FC:CA:E1:49:37:96:88:38:C6:02:8A:7D:4D:9D:C8:76:F1:C2:B0:94:F4:D3:6A:6B:7A:84" passwordHashed="REDACTED">
+    <User identifier="redacted-user-3" fingerprint="B9:4C:23:DD:82:5A:FC:CA:E1:49:37:96:88:38:C6:02:8A:7D:4D:9D:C8:76:F1:C2:B0:94:F4:D3:6A:6B:7A:84" passwordHashed="REDACTED">
         <groupList>OPS</groupList>
         <groupList>BEACONS</groupList>
         <groupList>CAMERAS</groupList>
@@ -67,7 +67,7 @@
         <groupList>Community</groupList>
         <groupList>RIVERS</groupList>
     </User>
-    <User identifier="DevinKJ7OES" fingerprint="D5:9F:C3:8F:98:E1:C9:79:04:91:BD:0E:6D:12:B9:53:42:DB:56:57:89:C0:F3:A0:B1:BB:DE:68:D6:15:29:5C" passwordHashed="REDACTED">
+    <User identifier="redacted-user-4" fingerprint="D5:9F:C3:8F:98:E1:C9:79:04:91:BD:0E:6D:12:B9:53:42:DB:56:57:89:C0:F3:A0:B1:BB:DE:68:D6:15:29:5C" passwordHashed="REDACTED">
         <groupList>OPS</groupList>
         <groupList>BEACONS</groupList>
         <groupList>CAMERAS</groupList>
