@@ -1,0 +1,411 @@
+[
+  {
+    "id": "flow_tripcheck",
+    "type": "tab",
+    "label": "TripCheck Cameras (GP 60mi)",
+    "disabled": false,
+    "info": "ODOT TripCheck roadside cameras within 60 miles of Grants Pass, OR.\nStreams camera CoT to TAK with MediaMTX video (on-demand H.264 from stills).\nATAK Video: rtsp://stream.gptakserver.net:8554/tripcheck/{id}\nHLS: https://stream.gptakserver.net/hls-proxy/tripcheck/{id}/index.m3u8\nKML Network Link: https://nodered.gptakserver.net/tripcheck/networklink.kml"
+  },
+  {
+    "id": "flow_tc_inj_start",
+    "type": "inject",
+    "z": "flow_tripcheck",
+    "name": "Start on deploy",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "343",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 170,
+    "y": 80,
+    "wires": [
+      [
+        "flow_tc_fn_req"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_inj_timer",
+    "type": "inject",
+    "z": "flow_tripcheck",
+    "name": "Every 5 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "300",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 140,
+    "wires": [
+      [
+        "flow_tc_fn_req"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_req",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Build TripCheck request",
+    "func": "msg.method = 'GET';\nmsg.url = 'https://www.tripcheck.com/Scripts/map/data/cctvinventory.js';\nmsg.headers = {\n  'User-Agent': 'infra-TAK-tripcheck/1.0 (Grants Pass TAK)',\n  'Accept': '*/*'\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 110,
+    "wires": [
+      [
+        "flow_tc_http"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_http",
+    "type": "http request",
+    "z": "flow_tripcheck",
+    "name": "GET TripCheck inventory",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 680,
+    "y": 110,
+    "wires": [
+      [
+        "flow_tc_fn_build"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_build",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Filter GP 60mi + build CoT/KML",
+    "func": "var CFG = {\n  centerLat: 42.4391,\n  centerLon: -123.3273,\n  radiusMi: 60,\n  configName: 'TripCheck \u2014 Grants Pass 60mi',\n  publicBase: 'https://nodered.gptakserver.net',\n  streamHost: 'stream.gptakserver.net',\n  rtspPort: 8554,\n  staleSec: 900,\n  iconsetpath: 'f7f71666-8b28-4b57-9fbb-e38e61d33b79/Google/camera.png',\n  cotType: 'b-m-p-s-p-loc'\n};\n\nfunction haversineMi(lat1, lon1, lat2, lon2) {\n  var R = 3958.7613;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)\n    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)\n    * Math.sin(dLon / 2) * Math.sin(dLon / 2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\nfunction xmlEsc(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\nfunction prettyName(a) {\n  var t = String(a.title || '').replace(/\\s+/g, ' ').trim() || 'Camera';\n  var fn = String(a.filename || '');\n  var m = fn.match(/(?:^|[\\s._-])(NB|SB|EB|WB)(?:[\\s._-]|$)/i);\n  if (m) {\n    var dir = m[1].toUpperCase();\n    if (t.toUpperCase().indexOf(dir) < 0) t = t + ' ' + dir;\n  }\n  return t;\n}\nfunction takTarget() {\n  var tak = global.get('tak_settings') || {};\n  var host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '').trim()\n    || tak.takHost || 'host.docker.internal';\n  var port = Number(tak.streamingPort || tak.streamPort || 8089);\n  return { host: host, port: port };\n}\n\nvar status = Number(msg.statusCode || 0);\nif (status && status >= 400) {\n  node.warn('TripCheck inventory HTTP ' + status + ' \u2014 keeping last cache');\n  node.status({ fill: 'red', shape: 'ring', text: 'API ' + status });\n  return null;\n}\n\nvar data = msg.payload;\nif (typeof data === 'string') {\n  try { data = JSON.parse(data); } catch (e) {\n    node.warn('TripCheck: JSON parse failed ' + e);\n    node.status({ fill: 'red', shape: 'ring', text: 'bad json' });\n    return null;\n  }\n}\nvar feats = (data && Array.isArray(data.features)) ? data.features : null;\nif (!feats) {\n  node.warn('TripCheck: unexpected payload (no features)');\n  node.status({ fill: 'red', shape: 'ring', text: 'bad payload' });\n  return null;\n}\n\nvar now = new Date();\nvar nowIso = now.toISOString();\nvar staleIso = new Date(now.getTime() + CFG.staleSec * 1000).toISOString();\nvar tgt = takTarget();\nvar groupAttr = [\n  { _attributes: { name: 'CAMERAS', role: 'Team Member' } }\n];\n\nvar latest = {};\nvar near = [];\nfor (var i = 0; i < feats.length; i++) {\n  var a = (feats[i] && feats[i].attributes) || {};\n  var lat = Number(a.latitude);\n  var lon = Number(a.longitude);\n  if (!(lat > -90 && lat < 90) || !(lon > -180 && lon < 180)) continue;\n  var distMi = haversineMi(CFG.centerLat, CFG.centerLon, lat, lon);\n  if (distMi > CFG.radiusMi) continue;\n  var id = String(a.cameraId != null ? a.cameraId : '');\n  if (!/^[0-9]+$/.test(id)) continue;\n  var filename = String(a.filename || '').trim();\n  if (!filename) continue;\n  var name = prettyName(a);\n  var rec = {\n    id: id,\n    name: name,\n    lat: lat,\n    lon: lon,\n    distMi: distMi,\n    img: 'https://tripcheck.com/RoadCams/cams/' + encodeURIComponent(filename),\n    filename: filename,\n    route: String(a.route || '').trim(),\n    live: 'https://www.tripcheck.com/Pages/Cameras?cameraId=' + id,\n    latest: CFG.publicBase + '/tripcheck/' + id + '/latest.jpg',\n    viewer: CFG.publicBase + '/tripcheck/' + id + '/live.html',\n    rtsp: 'rtsp://' + CFG.streamHost + ':' + CFG.rtspPort + '/tripcheck/' + id,\n    hls: 'https://' + CFG.streamHost + '/hls-proxy/tripcheck/' + id + '/index.m3u8?cookieCheck=1'\n  };\n  near.push(rec);\n  latest[id] = rec;\n}\nnear.sort(function(a, b) { return a.distMi - b.distMi; });\n\nglobal.set('tc_latest', latest);\nglobal.set('tc_near', near);\nglobal.set('tc_updated', nowIso);\n\nvar kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n'\n  + '<kml xmlns=\"http://www.opengis.net/kml/2.2\">\\n'\n  + '<Document>\\n'\n  + '<name>TripCheck Cameras \u2014 Grants Pass 60mi</name>\\n'\n  + '<description>ODOT TripCheck roadside cameras within 60 miles of Grants Pass. Snapshots refresh with this Network Link.</description>\\n'\n  + '<Style id=\"tc-cam\"><IconStyle><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/camera.png</href></Icon></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\\n';\n\nfor (var j = 0; j < near.length; j++) {\n  var r = near[j];\n  kml += '<Placemark>\\n'\n    + '<name>' + xmlEsc('TC ' + r.name) + '</name>\\n'\n    + '<styleUrl>#tc-cam</styleUrl>\\n'\n    + '<description><![CDATA['\n    + '<div style=\"min-width:320px\">'\n    + '<img src=\"' + r.latest + '\" width=\"420\" alt=\"' + xmlEsc(r.name) + '\"/><br/>'\n    + '<b>' + xmlEsc(r.name) + '</b>'\n    + (r.route ? ' \u2014 ' + xmlEsc(r.route) : '')\n    + '<br/>' + r.distMi.toFixed(1) + ' mi from Grants Pass'\n    + '<br/><a href=\"' + r.hls + '\">MediaMTX HLS</a>'\n    + ' &nbsp;|&nbsp; <a href=\"' + r.viewer + '\">Snapshot viewer</a>'\n    + ' &nbsp;|&nbsp; <a href=\"' + r.live + '\">TripCheck</a>'\n    + '</div>'\n    + ']]></description>\\n'\n    + '<Point><coordinates>' + r.lon.toFixed(6) + ',' + r.lat.toFixed(6) + ',0</coordinates></Point>\\n'\n    + '</Placemark>\\n';\n}\nkml += '</Document>\\n</kml>\\n';\nglobal.set('tc_kml', kml);\n\nvar nl = '<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n'\n  + '<kml xmlns=\"http://www.opengis.net/kml/2.2\">\\n'\n  + '<NetworkLink>\\n'\n  + '<name>TripCheck Cameras \u2014 Grants Pass 60mi</name>\\n'\n  + '<visibility>1</visibility>\\n'\n  + '<open>1</open>\\n'\n  + '<description>ODOT TripCheck cameras within 60 miles of Grants Pass. Auto-refreshes every 2 minutes.</description>\\n'\n  + '<refreshVisibility>0</refreshVisibility>\\n'\n  + '<flyToView>0</flyToView>\\n'\n  + '<Link>\\n'\n  + '<href>' + xmlEsc(CFG.publicBase + '/tripcheck/cameras.kml') + '</href>\\n'\n  + '<refreshMode>onInterval</refreshMode>\\n'\n  + '<refreshInterval>300</refreshInterval>\\n'\n  + '</Link>\\n'\n  + '</NetworkLink>\\n'\n  + '</kml>\\n';\nglobal.set('tc_nl_kml', nl);\n\nvar sent = 0;\nfor (var k = 0; k < near.length; k++) {\n  var cam = near[k];\n  var remarks = 'TripCheck ' + cam.name\n    + ' \u2014 ' + cam.distMi.toFixed(1) + ' mi from Grants Pass'\n    + (cam.route ? ' \u2014 ' + cam.route : '')\n    + ' \u2014 Video: ' + cam.hls\n    + ' \u2014 Snapshot: ' + cam.latest\n    + ' \u2014 Viewer: ' + cam.viewer\n    + ' \u2014 TripCheck: ' + cam.live;\n  node.send({\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: 'TRIPCHECK-' + cam.id, type: CFG.cotType, how: 'm-g',\n          time: nowIso, start: nowIso, stale: staleIso\n        },\n        point: {\n          _attributes: {\n            lat: String(cam.lat), lon: String(cam.lon),\n            hae: '9999999.0', ce: '9999999.0', le: '9999999.0'\n          }\n        },\n        detail: {\n          __group: groupAttr,\n          contact: [{ _attributes: { callsign: 'TC ' + cam.name } }],\n          remarks: remarks,\n          usericon: [{ _attributes: { iconsetpath: CFG.iconsetpath } }],\n          precisionlocation: [{ _attributes: { altsrc: 'GPS' } }],\n          link: [\n            { _attributes: { url: cam.hls, mime: 'application/vnd.apple.mpegurl', relation: 'r-u', remarks: 'HLS video' } },\n            { _attributes: { url: cam.latest, mime: 'image/jpeg', relation: 'r-u', remarks: 'Latest snapshot' } },\n            { _attributes: { url: cam.viewer, mime: 'text/html', relation: 'r-u', remarks: 'Snapshot viewer' } },\n            { _attributes: { url: cam.live, mime: 'text/html', relation: 'r-u', remarks: 'TripCheck page' } }\n          ],\n          __video: {\n            uid: 'TRIPCHECK-' + cam.id,\n            url: cam.hls,\n            alias: 'TC ' + cam.name,\n            address: CFG.streamHost,\n            port: '443',\n            path: '/hls-proxy/tripcheck/' + cam.id + '/index.m3u8?cookieCheck=1',\n            protocol: 'https'\n          }\n        }\n      }\n    },\n    host: tgt.host,\n    port: tgt.port,\n    topic: CFG.configName,\n    _config: { configName: CFG.configName }\n  });\n  sent++;\n}\n\nnode.status({ fill: 'green', shape: 'dot', text: sent + ' cams \u2264' + CFG.radiusMi + 'mi' });\nnode.warn('TripCheck: streamed ' + sent + ' cameras within ' + CFG.radiusMi + ' mi of Grants Pass');\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 980,
+    "y": 110,
+    "wires": [
+      [
+        "flow_tc_fn_xml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_xml",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "CoT JSON -> XML",
+    "func": "var e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = e.point._attributes;\nvar d = e.detail || {};\nfunction xmlAttr(s) {\n  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/\"/g,'&quot;').replace(/</g,'&lt;');\n}\nvar xml = '<event version=\"' + a.version + '\" uid=\"' + a.uid + '\" type=\"' + a.type + '\"'\n  + ' how=\"' + a.how + '\" time=\"' + a.time + '\" start=\"' + a.start + '\" stale=\"' + a.stale + '\">'\n  + '<point lat=\"' + p.lat + '\" lon=\"' + p.lon + '\" hae=\"' + p.hae + '\" ce=\"' + p.ce + '\" le=\"' + p.le + '\"/>'\n  + '<detail>';\nif (d.contact && d.contact[0]) xml += '<contact callsign=\"' + xmlAttr(d.contact[0]._attributes.callsign) + '\"/>';\nif (d.__group && d.__group.length) {\n  for (var gi = 0; gi < d.__group.length; gi++) {\n    var ga = (d.__group[gi] && d.__group[gi]._attributes) || {};\n    if (ga.name) xml += '<__group name=\"' + xmlAttr(ga.name) + '\" role=\"' + xmlAttr(ga.role || 'Team Member') + '\"/>';\n  }\n}\nif (d.remarks != null) xml += '<remarks>' + String(d.remarks).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</remarks>';\nif (d.usericon && d.usericon[0]) xml += '<usericon iconsetpath=\"' + xmlAttr(d.usericon[0]._attributes.iconsetpath) + '\"/>';\nif (d.precisionlocation && d.precisionlocation[0]) xml += '<precisionlocation altsrc=\"' + xmlAttr(d.precisionlocation[0]._attributes.altsrc) + '\"/>';\nif (d.link && d.link.length) {\n  for (var i = 0; i < d.link.length; i++) {\n    var la = d.link[i]._attributes || {};\n    if (!la.url) continue;\n    xml += '<link url=\"' + xmlAttr(la.url) + '\"';\n    if (la.remarks) xml += ' remarks=\"' + xmlAttr(la.remarks) + '\"';\n    if (la.relation) xml += ' relation=\"' + xmlAttr(la.relation) + '\"';\n    if (la.mime) xml += ' mime=\"' + xmlAttr(la.mime) + '\"';\n    xml += '/>';\n  }\n}\nif (d.__video) {\n  var v = d.__video;\n  xml += '<__video uid=\"' + xmlAttr(v.uid || a.uid) + '\" url=\"' + xmlAttr(v.url || '') + '\">';\n  xml += '<ConnectionEntry networkTimeout=\"12000\" uid=\"' + xmlAttr(v.uid || a.uid) + '\"'\n    + ' path=\"' + xmlAttr(v.path || '') + '\" protocol=\"' + xmlAttr(v.protocol || 'https') + '\"'\n    + ' bufferTime=\"-1\" address=\"' + xmlAttr(v.address || '') + '\" port=\"' + xmlAttr(v.port || '443') + '\"'\n    + ' roverPort=\"-1\" rtspReliable=\"0\" ignoreEmbeddedKLV=\"false\"'\n    + ' alias=\"' + xmlAttr(v.alias || '') + '\"/>';\n  xml += '</__video>';\n}\nvar _flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (_flowName) xml += '<__nodered flow=\"' + xmlAttr(_flowName) + '\"/>';\nxml += '</detail></event>\\n';\nmsg.payload = Buffer.from(xml, 'utf8');\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1280,
+    "y": 110,
+    "wires": [
+      [
+        "flow_tc_tcp"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_tcp",
+    "type": "tcp out",
+    "z": "flow_tripcheck",
+    "name": "CoT \u2192 TAK :8089",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_cameras",
+    "x": 1520,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "flow_tc_c_http",
+    "type": "comment",
+    "z": "flow_tripcheck",
+    "name": "\u2500\u2500 Public ATAK endpoints (Caddy bypasses Authentik on /tripcheck/*) \u2500\u2500",
+    "info": "",
+    "x": 350,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "flow_tc_hi_kml",
+    "type": "http in",
+    "z": "flow_tripcheck",
+    "name": "GET /tripcheck/cameras.kml",
+    "url": "/tripcheck/cameras.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 270,
+    "wires": [
+      [
+        "flow_tc_fn_kml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_kml",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Serve cameras.kml",
+    "func": "var kml = global.get('tc_kml');\nif (!kml) {\n  kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>TripCheck (initializing)</name><description>First camera poll in progress.</description></Document></kml>';\n}\nmsg.payload = kml;\nmsg.headers = {\n  'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8',\n  'Cache-Control': 'no-store'\n};\nmsg.statusCode = 200;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 270,
+    "wires": [
+      [
+        "flow_tc_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_hi_nl",
+    "type": "http in",
+    "z": "flow_tripcheck",
+    "name": "GET /tripcheck/networklink.kml",
+    "url": "/tripcheck/networklink.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 330,
+    "wires": [
+      [
+        "flow_tc_fn_nl"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_nl",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Serve networklink.kml",
+    "func": "var kml = global.get('tc_nl_kml');\nif (!kml) {\n  kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><NetworkLink><name>TripCheck Cameras \u2014 Grants Pass 60mi</name><Link><href>https://nodered.gptakserver.net/tripcheck/cameras.kml</href><refreshMode>onInterval</refreshMode><refreshInterval>300</refreshInterval></Link></NetworkLink></kml>';\n}\nmsg.payload = kml;\nmsg.headers = {\n  'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8',\n  'Cache-Control': 'no-store'\n};\nmsg.statusCode = 200;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 490,
+    "y": 330,
+    "wires": [
+      [
+        "flow_tc_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_hi_json",
+    "type": "http in",
+    "z": "flow_tripcheck",
+    "name": "GET /tripcheck/cameras.json",
+    "url": "/tripcheck/cameras.json",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 390,
+    "wires": [
+      [
+        "flow_tc_fn_json"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_json",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Serve cameras.json",
+    "func": "var near = global.get('tc_near') || [];\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.payload = {\n  updated: global.get('tc_updated') || null,\n  center: { lat: 42.4391, lon: -123.3273, radiusMi: 60 },\n  count: near.length,\n  cameras: near.map(function(c) {\n    return {\n      id: c.id, name: c.name, lat: c.lat, lon: c.lon, distMi: Number(c.distMi.toFixed(2)),\n      route: c.route, snapshot: c.latest, viewer: c.viewer, live: c.live, rtsp: c.rtsp, hls: c.hls\n    };\n  })\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 390,
+    "wires": [
+      [
+        "flow_tc_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_hi_latest",
+    "type": "http in",
+    "z": "flow_tripcheck",
+    "name": "GET /tripcheck/:id/latest.jpg",
+    "url": "/tripcheck/:id/latest.jpg",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 460,
+    "wires": [
+      [
+        "flow_tc_fn_latest"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_latest",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Resolve latest snapshot URL",
+    "func": "var id = (msg.req && msg.req.params && msg.req.params.id) || '';\nvar latest = global.get('tc_latest') || {};\nvar rec = latest[id];\nif (!rec || !rec.img) {\n  msg.statusCode = 404;\n  msg.headers = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };\n  msg.payload = 'Unknown or initializing camera ' + id;\n  msg._tcDirect = true;\n  return [null, msg];\n}\nvar cache = global.get('tc_img_cache') || {};\nvar hit = cache[id];\nvar now = Date.now();\nif (hit && hit.buf && hit.ts && (now - hit.ts) < 90000) {\n  msg.statusCode = 200;\n  msg.headers = {\n    'Content-Type': 'image/jpeg',\n    'Cache-Control': 'public, max-age=60',\n    'X-TripCheck-Camera': String(id),\n    'X-TripCheck-Cache': 'hit'\n  };\n  msg.payload = hit.buf;\n  msg._tcDirect = true;\n  return [null, msg];\n}\nmsg.url = rec.img;\nmsg.method = 'GET';\nmsg.headers = { 'User-Agent': 'infra-TAK-tripcheck/1.0', 'Accept': 'image/jpeg' };\nmsg._tcId = id;\nreturn [msg, null];\n",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 510,
+    "y": 460,
+    "wires": [
+      [
+        "flow_tc_http_img"
+      ],
+      [
+        "flow_tc_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_http_img",
+    "type": "http request",
+    "z": "flow_tripcheck",
+    "name": "Fetch snapshot",
+    "method": "use",
+    "ret": "bin",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 800,
+    "y": 440,
+    "wires": [
+      [
+        "flow_tc_fn_imghdr"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_imghdr",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Snapshot headers",
+    "func": "var code = Number(msg.statusCode || 0);\nif (code && code >= 400) {\n  msg.statusCode = code;\n  msg.headers = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };\n  msg.payload = 'Upstream snapshot HTTP ' + code;\n  return msg;\n}\nvar id = String(msg._tcId || '');\nif (id && msg.payload) {\n  var cache = global.get('tc_img_cache') || {};\n  cache[id] = { ts: Date.now(), buf: msg.payload };\n  global.set('tc_img_cache', cache);\n}\nmsg.statusCode = 200;\nmsg.headers = {\n  'Content-Type': 'image/jpeg',\n  'Cache-Control': 'public, max-age=60',\n  'X-TripCheck-Camera': id,\n  'X-TripCheck-Cache': 'miss'\n};\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1030,
+    "y": 440,
+    "wires": [
+      [
+        "flow_tc_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_hi_live",
+    "type": "http in",
+    "z": "flow_tripcheck",
+    "name": "GET /tripcheck/:id/live.html",
+    "url": "/tripcheck/:id/live.html",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 540,
+    "wires": [
+      [
+        "flow_tc_fn_live"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_fn_live",
+    "type": "function",
+    "z": "flow_tripcheck",
+    "name": "Live snapshot viewer",
+    "func": "var id = (msg.req && msg.req.params && msg.req.params.id) || '';\nvar latest = global.get('tc_latest') || {};\nvar rec = latest[id];\nif (!rec) {\n  msg.statusCode = 404;\n  msg.headers = { 'Content-Type': 'text/html; charset=utf-8' };\n  msg.payload = '<!doctype html><title>Unknown camera</title><p>Unknown camera ' + String(id).replace(/[<>]/g,'') + '</p>';\n  return msg;\n}\nvar name = String(rec.name || id).replace(/[<>]/g,'');\nvar html = '<!doctype html><html><head><meta charset=\"utf-8\">'\n  + '<meta http-equiv=\"refresh\" content=\"60\">'\n  + '<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">'\n  + '<title>TC ' + name + '</title>'\n  + '<style>body{margin:0;background:#111;color:#eee;font-family:sans-serif;text-align:center}img{width:100%;height:auto;max-height:85vh;object-fit:contain}a{color:#7ecbff}</style>'\n  + '</head><body>'\n  + '<img src=\"/tripcheck/' + encodeURIComponent(id) + '/latest.jpg?t=' + Date.now() + '\" alt=\"' + name + '\">'\n  + '<p><b>TC ' + name + '</b> \u00b7 ' + rec.distMi.toFixed(1) + ' mi from GP'\n  + (rec.route ? ' \u00b7 ' + String(rec.route).replace(/[<>]/g,'') : '')\n  + '<br><a href=\"' + rec.live + '\">Open on TripCheck</a></p>'\n  + '</body></html>';\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.payload = html;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 540,
+    "wires": [
+      [
+        "flow_tc_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_tc_ho",
+    "type": "http response",
+    "z": "flow_tripcheck",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1280,
+    "y": 460,
+    "wires": []
+  }
+]

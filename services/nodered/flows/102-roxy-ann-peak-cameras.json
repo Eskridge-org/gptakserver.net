@@ -1,0 +1,357 @@
+[
+  {
+    "id": "flow_roxyann",
+    "type": "tab",
+    "label": "Roxy Ann Peak Cameras",
+    "disabled": false,
+    "info": "Roxy Ann Peak skycam (Medford) \u2014 live HLS plus PTZ and Medford stills.\nHLS: https://stream.gptakserver.net/hls-proxy/roxyann/{id}/index.m3u8\nKML: https://nodered.gptakserver.net/roxyann/networklink.kml\nSite: https://roxyannpeak.com/"
+  },
+  {
+    "id": "flow_ra_inj_start",
+    "type": "inject",
+    "z": "flow_roxyann",
+    "name": "Start on deploy",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "347",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 80,
+    "wires": [
+      [
+        "flow_ra_fn_build"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_inj_timer",
+    "type": "inject",
+    "z": "flow_roxyann",
+    "name": "Every 5 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "300",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 140,
+    "wires": [
+      [
+        "flow_ra_fn_build"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_build",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "Build Roxy Ann CoT/KML",
+    "func": "var CFG = {\n  centerLat: 42.4391,\n  centerLon: -123.3273,\n  radiusMi: 60,\n  configName: 'Roxy Ann Peak Cameras',\n  publicBase: 'https://nodered.gptakserver.net',\n  streamHost: 'stream.gptakserver.net',\n  staleSec: 900,\n  iconsetpath: 'f7f71666-8b28-4b57-9fbb-e38e61d33b79/Google/camera.png',\n  cotType: 'b-m-p-s-p-loc',\n  sites: [\n    {id:'live', name:'Roxy Ann Peak Live', lat:42.3535, lon:-122.7849, hae:1090, county:'Jackson', state:'OR', kind:'hls', still:'https://i.ytimg.com/vi/xm009XDBfnU/maxresdefault.jpg', page:'https://roxyannpeak.com/', youtube:'https://www.youtube.com/watch?v=xm009XDBfnU'},\n    {id:'ptz', name:'Roxy Ann Peak PTZ', lat:42.3535, lon:-122.7849, hae:1090, county:'Jackson', state:'OR', kind:'still', still:'https://roxyannpeak.com/images/roxy-ptz.jpeg', page:'https://roxyannpeak.com/ptz-camera/', youtube:''},\n    {id:'medford', name:'Roxy Ann Peak Medford', lat:42.3535, lon:-122.7849, hae:1090, county:'Jackson', state:'OR', kind:'still', still:'https://roxyannpeak.com/images/roxy.jpeg', page:'https://roxyannpeak.com/medford-camera/', youtube:''}\n  ]\n};\n\nfunction haversineMi(lat1, lon1, lat2, lon2) {\n  var R = 3958.7613;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));\n}\nfunction xmlEsc(s) {\n  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');\n}\nfunction takTarget() {\n  var tak = global.get('tak_settings') || {};\n  var host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i,'').replace(/\\/$/,'').trim() || tak.takHost || 'host.docker.internal';\n  var port = Number(tak.streamingPort || tak.streamPort || 8089);\n  return { host: host, port: port };\n}\n\nvar now = new Date();\nvar nowIso = now.toISOString();\nvar staleIso = new Date(now.getTime() + CFG.staleSec * 1000).toISOString();\nvar tgt = takTarget();\nvar groupAttr = [\n  { _attributes: { name: 'CAMERAS', role: 'Team Member' } }\n];\n\nvar latest = {};\nvar near = [];\nfor (var i = 0; i < CFG.sites.length; i++) {\n  var s = CFG.sites[i];\n  var distMi = haversineMi(CFG.centerLat, CFG.centerLon, s.lat, s.lon);\n  if (distMi > CFG.radiusMi) continue;\n  var rec = {\n    id: s.id,\n    name: s.name,\n    lat: s.lat,\n    lon: s.lon,\n    hae: s.hae,\n    distMi: distMi,\n    county: s.county,\n    state: s.state,\n    kind: s.kind || 'still',\n    img: s.still,\n    live: s.page,\n    youtube: s.youtube || '',\n    latest: CFG.publicBase + '/roxyann/' + s.id + '/latest.jpg',\n    viewer: CFG.publicBase + '/roxyann/' + s.id + '/live.html',\n    hls: 'https://' + CFG.streamHost + '/hls-proxy/roxyann/' + s.id + '/index.m3u8?cookieCheck=1'\n  };\n  near.push(rec);\n  latest[s.id] = rec;\n}\nnear.sort(function(a,b){ return a.distMi - b.distMi; });\nglobal.set('ra_latest', latest);\nglobal.set('ra_near', near);\nglobal.set('ra_updated', nowIso);\n\nvar kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n'\n  + '<kml xmlns=\"http://www.opengis.net/kml/2.2\">\\n<Document>\\n'\n  + '<name>Roxy Ann Peak Cameras</name>\\n'\n  + '<description>Roxy Ann Peak skycam (live HLS + PTZ + Medford stills). ~28 mi from Grants Pass.</description>\\n'\n  + '<Style id=\"ra-cam\"><IconStyle><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/camera.png</href></Icon></IconStyle></Style>\\n';\nfor (var j = 0; j < near.length; j++) {\n  var r = near[j];\n  kml += '<Placemark>\\n<name>' + xmlEsc('RA ' + r.name) + '</name>\\n<styleUrl>#ra-cam</styleUrl>\\n'\n    + '<description><![CDATA[<div style=\"min-width:320px\">'\n    + '<img src=\"' + r.latest + '\" width=\"420\"/><br/><b>' + xmlEsc(r.name) + '</b> \u2014 '\n    + xmlEsc(r.county) + ' ' + xmlEsc(r.state) + '<br/>' + r.distMi.toFixed(1) + ' mi from Grants Pass'\n    + '<br/><a href=\"' + r.hls + '\">HLS video</a> \u00b7 <a href=\"' + r.viewer + '\">Viewer</a>'\n    + (r.youtube ? ' \u00b7 <a href=\"' + r.youtube + '\">YouTube live</a>' : '')\n    + ' \u00b7 <a href=\"' + r.live + '\">roxyannpeak.com</a></div>]]></description>\\n'\n    + '<Point><coordinates>' + r.lon.toFixed(6) + ',' + r.lat.toFixed(6) + ',' + Math.round(r.hae) + '</coordinates></Point>\\n'\n    + '</Placemark>\\n';\n}\nkml += '</Document>\\n</kml>\\n';\nglobal.set('ra_kml', kml);\nglobal.set('ra_nl_kml',\n  '<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\\n<NetworkLink>\\n'\n  + '<name>Roxy Ann Peak Cameras</name>\\n<visibility>1</visibility>\\n'\n  + '<Link><href>' + xmlEsc(CFG.publicBase + '/roxyann/cameras.kml') + '</href>'\n  + '<refreshMode>onInterval</refreshMode><refreshInterval>300</refreshInterval></Link>\\n'\n  + '</NetworkLink>\\n</kml>\\n');\n\nvar sent = 0;\nfor (var k = 0; k < near.length; k++) {\n  var cam = near[k];\n  var remarks = 'Roxy Ann Peak ' + cam.name\n    + ' \u2014 ' + cam.distMi.toFixed(1) + ' mi from Grants Pass'\n    + ' \u2014 ' + cam.county + ' ' + cam.state\n    + ' \u2014 Video: ' + cam.hls\n    + ' \u2014 Snapshot: ' + cam.latest\n    + (cam.youtube ? ' \u2014 YouTube: ' + cam.youtube : '')\n    + ' \u2014 Site: ' + cam.live;\n  var links = [\n    { _attributes: { url: cam.hls, mime: 'application/vnd.apple.mpegurl', relation: 'r-u', remarks: 'HLS video' } },\n    { _attributes: { url: cam.latest, mime: 'image/jpeg', relation: 'r-u', remarks: 'Latest snapshot' } },\n    { _attributes: { url: cam.viewer, mime: 'text/html', relation: 'r-u', remarks: 'Viewer' } }\n  ];\n  if (cam.youtube) links.push({ _attributes: { url: cam.youtube, mime: 'text/html', relation: 'r-u', remarks: 'YouTube live' } });\n  links.push({ _attributes: { url: cam.live, mime: 'text/html', relation: 'r-u', remarks: 'roxyannpeak.com' } });\n  node.send({\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: 'ROXYANN-' + cam.id, type: CFG.cotType, how: 'm-g',\n          time: nowIso, start: nowIso, stale: staleIso\n        },\n        point: { _attributes: { lat: String(cam.lat), lon: String(cam.lon), hae: String(cam.hae), ce: '50', le: '50' } },\n        detail: {\n          __group: groupAttr,\n          contact: [{ _attributes: { callsign: 'RA ' + cam.name } }],\n          remarks: remarks,\n          usericon: [{ _attributes: { iconsetpath: CFG.iconsetpath } }],\n          precisionlocation: [{ _attributes: { altsrc: 'GPS' } }],\n          link: links,\n          __video: {\n            uid: 'ROXYANN-' + cam.id,\n            url: cam.hls,\n            alias: 'RA ' + cam.name,\n            address: CFG.streamHost,\n            port: '443',\n            path: '/hls-proxy/roxyann/' + cam.id + '/index.m3u8?cookieCheck=1',\n            protocol: 'https'\n          }\n        }\n      }\n    },\n    host: tgt.host,\n    port: tgt.port,\n    topic: CFG.configName,\n    _config: { configName: CFG.configName }\n  });\n  sent++;\n}\nnode.status({ fill: 'green', shape: 'dot', text: sent + ' cams \u2264' + CFG.radiusMi + 'mi' });\nnode.warn('Roxy Ann Peak: streamed ' + sent + ' cameras');\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 110,
+    "wires": [
+      [
+        "flow_ra_fn_xml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_xml",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "CoT JSON -> XML",
+    "func": "var e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = e.point._attributes;\nvar d = e.detail || {};\nfunction xmlAttr(s) {\n  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/\"/g,'&quot;').replace(/</g,'&lt;');\n}\nvar xml = '<event version=\"' + a.version + '\" uid=\"' + a.uid + '\" type=\"' + a.type + '\"'\n  + ' how=\"' + a.how + '\" time=\"' + a.time + '\" start=\"' + a.start + '\" stale=\"' + a.stale + '\">'\n  + '<point lat=\"' + p.lat + '\" lon=\"' + p.lon + '\" hae=\"' + p.hae + '\" ce=\"' + p.ce + '\" le=\"' + p.le + '\"/>'\n  + '<detail>';\nif (d.contact && d.contact[0]) xml += '<contact callsign=\"' + xmlAttr(d.contact[0]._attributes.callsign) + '\"/>';\nif (d.__group && d.__group.length) {\n  for (var gi = 0; gi < d.__group.length; gi++) {\n    var ga = (d.__group[gi] && d.__group[gi]._attributes) || {};\n    if (ga.name) xml += '<__group name=\"' + xmlAttr(ga.name) + '\" role=\"' + xmlAttr(ga.role || 'Team Member') + '\"/>';\n  }\n}\nif (d.remarks != null) xml += '<remarks>' + String(d.remarks).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</remarks>';\nif (d.usericon && d.usericon[0]) xml += '<usericon iconsetpath=\"' + xmlAttr(d.usericon[0]._attributes.iconsetpath) + '\"/>';\nif (d.precisionlocation && d.precisionlocation[0]) xml += '<precisionlocation altsrc=\"' + xmlAttr(d.precisionlocation[0]._attributes.altsrc) + '\"/>';\nif (d.link && d.link.length) {\n  for (var i = 0; i < d.link.length; i++) {\n    var la = d.link[i]._attributes || {};\n    if (!la.url) continue;\n    xml += '<link url=\"' + xmlAttr(la.url) + '\"';\n    if (la.remarks) xml += ' remarks=\"' + xmlAttr(la.remarks) + '\"';\n    if (la.relation) xml += ' relation=\"' + xmlAttr(la.relation) + '\"';\n    if (la.mime) xml += ' mime=\"' + xmlAttr(la.mime) + '\"';\n    xml += '/>';\n  }\n}\nif (d.__video) {\n  var v = d.__video;\n  xml += '<__video uid=\"' + xmlAttr(v.uid || a.uid) + '\" url=\"' + xmlAttr(v.url || '') + '\">';\n  xml += '<ConnectionEntry networkTimeout=\"12000\" uid=\"' + xmlAttr(v.uid || a.uid) + '\"'\n    + ' path=\"' + xmlAttr(v.path || '') + '\" protocol=\"' + xmlAttr(v.protocol || 'https') + '\"'\n    + ' bufferTime=\"-1\" address=\"' + xmlAttr(v.address || '') + '\" port=\"' + xmlAttr(v.port || '443') + '\"'\n    + ' roverPort=\"-1\" rtspReliable=\"0\" ignoreEmbeddedKLV=\"false\"'\n    + ' alias=\"' + xmlAttr(v.alias || '') + '\"/>';\n  xml += '</__video>';\n}\nvar _flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (_flowName) xml += '<__nodered flow=\"' + xmlAttr(_flowName) + '\"/>';\nxml += '</detail></event>\\n';\nmsg.payload = Buffer.from(xml, 'utf8');\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 700,
+    "y": 110,
+    "wires": [
+      [
+        "flow_ra_tcp"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_tcp",
+    "type": "tcp out",
+    "z": "flow_roxyann",
+    "name": "CoT \u2192 TAK :8089",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_cameras",
+    "x": 960,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "flow_ra_hi_kml",
+    "type": "http in",
+    "z": "flow_roxyann",
+    "name": "GET /roxyann/cameras.kml",
+    "url": "/roxyann/cameras.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 250,
+    "wires": [
+      [
+        "flow_ra_fn_kml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_kml",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "Serve cameras.kml",
+    "func": "var kml = global.get('ra_kml');\nif (!kml) {\n  kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>Roxy Ann Peak (initializing)</name></Document></kml>';\n}\nmsg.payload = kml;\nmsg.headers = { 'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.statusCode = 200;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 250,
+    "wires": [
+      [
+        "flow_ra_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_hi_nl",
+    "type": "http in",
+    "z": "flow_roxyann",
+    "name": "GET /roxyann/networklink.kml",
+    "url": "/roxyann/networklink.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 310,
+    "wires": [
+      [
+        "flow_ra_fn_nl"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_nl",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "Serve networklink.kml",
+    "func": "var kml = global.get('ra_nl_kml');\nif (!kml) {\n  kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><NetworkLink><name>Roxy Ann Peak Cameras</name><Link><href>https://nodered.gptakserver.net/roxyann/cameras.kml</href><refreshMode>onInterval</refreshMode><refreshInterval>300</refreshInterval></Link></NetworkLink></kml>';\n}\nmsg.payload = kml;\nmsg.headers = { 'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.statusCode = 200;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 310,
+    "wires": [
+      [
+        "flow_ra_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_hi_json",
+    "type": "http in",
+    "z": "flow_roxyann",
+    "name": "GET /roxyann/cameras.json",
+    "url": "/roxyann/cameras.json",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 370,
+    "wires": [
+      [
+        "flow_ra_fn_json"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_json",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "Serve cameras.json",
+    "func": "var near = global.get('ra_near') || [];\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.payload = {\n  updated: global.get('ra_updated') || null,\n  center: { lat: 42.4391, lon: -123.3273, radiusMi: 60 },\n  count: near.length,\n  cameras: near.map(function(c) {\n    return {\n      id: c.id, name: c.name, lat: c.lat, lon: c.lon, distMi: Number(c.distMi.toFixed(2)),\n      county: c.county, state: c.state, kind: c.kind,\n      snapshot: c.latest, viewer: c.viewer, live: c.live, youtube: c.youtube, hls: c.hls\n    };\n  })\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 370,
+    "wires": [
+      [
+        "flow_ra_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_hi_latest",
+    "type": "http in",
+    "z": "flow_roxyann",
+    "name": "GET /roxyann/:id/latest.jpg",
+    "url": "/roxyann/:id/latest.jpg",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 440,
+    "wires": [
+      [
+        "flow_ra_fn_latest"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_latest",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "Resolve latest snapshot URL",
+    "func": "var id = (msg.req && msg.req.params && msg.req.params.id) || '';\nvar latest = global.get('ra_latest') || {};\nvar rec = latest[id];\nif (!rec || !rec.img) {\n  msg.statusCode = 404;\n  msg.headers = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };\n  msg.payload = 'Unknown or initializing camera ' + id;\n  msg._raDirect = true;\n  return [null, msg];\n}\nvar ttl = (rec.kind === 'hls') ? 60000 : 10000;\nvar cache = global.get('ra_img_cache') || {};\nvar hit = cache[id];\nvar now = Date.now();\nif (hit && hit.buf && hit.ts && (now - hit.ts) < ttl) {\n  msg.statusCode = 200;\n  msg.headers = {\n    'Content-Type': 'image/jpeg',\n    'Cache-Control': 'public, max-age=' + Math.round(ttl/1000),\n    'X-RoxyAnn-Camera': String(id),\n    'X-RoxyAnn-Cache': 'hit'\n  };\n  msg.payload = hit.buf;\n  msg._raDirect = true;\n  return [null, msg];\n}\nmsg.url = rec.img;\nmsg.method = 'GET';\nmsg.headers = { 'User-Agent': 'infra-TAK-roxyann/1.0', 'Accept': 'image/jpeg' };\nmsg._raId = id;\nmsg._raTtl = ttl;\nreturn [msg, null];\n",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 440,
+    "wires": [
+      [
+        "flow_ra_http_img"
+      ],
+      [
+        "flow_ra_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_http_img",
+    "type": "http request",
+    "z": "flow_roxyann",
+    "name": "Fetch snapshot",
+    "method": "use",
+    "ret": "bin",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 780,
+    "y": 420,
+    "wires": [
+      [
+        "flow_ra_fn_imghdr"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_imghdr",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "Snapshot headers",
+    "func": "var code = Number(msg.statusCode || 0);\nif (code && code >= 400) {\n  msg.statusCode = code;\n  msg.headers = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };\n  msg.payload = 'Upstream snapshot HTTP ' + code;\n  return msg;\n}\nvar id = String(msg._raId || '');\nif (id && msg.payload) {\n  var cache = global.get('ra_img_cache') || {};\n  cache[id] = { ts: Date.now(), buf: msg.payload };\n  global.set('ra_img_cache', cache);\n}\nvar ttl = Number(msg._raTtl || 10000);\nmsg.statusCode = 200;\nmsg.headers = {\n  'Content-Type': 'image/jpeg',\n  'Cache-Control': 'public, max-age=' + Math.round(ttl/1000),\n  'X-RoxyAnn-Camera': id,\n  'X-RoxyAnn-Cache': 'miss'\n};\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1010,
+    "y": 420,
+    "wires": [
+      [
+        "flow_ra_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_hi_live",
+    "type": "http in",
+    "z": "flow_roxyann",
+    "name": "GET /roxyann/:id/live.html",
+    "url": "/roxyann/:id/live.html",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 510,
+    "wires": [
+      [
+        "flow_ra_fn_live"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_fn_live",
+    "type": "function",
+    "z": "flow_roxyann",
+    "name": "Live viewer",
+    "func": "var id = (msg.req && msg.req.params && msg.req.params.id) || '';\nvar latest = global.get('ra_latest') || {};\nvar rec = latest[id];\nif (!rec) {\n  msg.statusCode = 404;\n  msg.headers = { 'Content-Type': 'text/html; charset=utf-8' };\n  msg.payload = '<!doctype html><title>Unknown camera</title><p>Unknown camera ' + String(id).replace(/[<>]/g,'') + '</p>';\n  return msg;\n}\nvar name = String(rec.name || id).replace(/[<>]/g,'');\nvar html;\nif (rec.kind === 'hls') {\n  var srcJs = JSON.stringify(String(rec.hls || ''));\n  html = '<!doctype html><html><head><meta charset=\"utf-8\">'\n    + '<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">'\n    + '<title>RA ' + name + '</title>'\n    + '<style>body{margin:0;background:#111;color:#eee;font-family:sans-serif;text-align:center}video{width:100%;height:auto;max-height:85vh;background:#000}a{color:#7ecbff}</style>'\n    + '</head><body>'\n    + '<video id=\"v\" controls autoplay muted playsinline></video>'\n    + '<p><b>RA ' + name + '</b> \u00b7 ' + rec.distMi.toFixed(1) + ' mi from GP'\n    + (rec.youtube ? '<br><a href=\"' + rec.youtube + '\">YouTube live</a> \u00b7 ' : '<br>')\n    + '<a href=\"' + rec.live + '\">roxyannpeak.com</a></p>'\n    + '<script src=\"https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js\"></script>'\n    + '<script>(function(){var s=' + srcJs + ';var v=document.getElementById(\"v\");'\n    + 'if(window.Hls&&Hls.isSupported()){var h=new Hls();h.loadSource(s);h.attachMedia(v);}else{v.src=s;}})();</script>'\n    + '</body></html>';\n} else {\n  html = '<!doctype html><html><head><meta charset=\"utf-8\">'\n    + '<meta http-equiv=\"refresh\" content=\"10\">'\n    + '<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">'\n    + '<title>RA ' + name + '</title>'\n    + '<style>body{margin:0;background:#111;color:#eee;font-family:sans-serif;text-align:center}img{width:100%;height:auto;max-height:85vh;object-fit:contain}a{color:#7ecbff}</style>'\n    + '</head><body>'\n    + '<img src=\"/roxyann/' + encodeURIComponent(id) + '/latest.jpg?t=' + Date.now() + '\" alt=\"' + name + '\">'\n    + '<p><b>RA ' + name + '</b> \u00b7 ' + rec.distMi.toFixed(1) + ' mi from GP'\n    + '<br><a href=\"' + rec.live + '\">roxyannpeak.com</a></p>'\n    + '</body></html>';\n}\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.payload = html;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 490,
+    "y": 510,
+    "wires": [
+      [
+        "flow_ra_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ra_ho",
+    "type": "http response",
+    "z": "flow_roxyann",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1250,
+    "y": 440,
+    "wires": []
+  }
+]
