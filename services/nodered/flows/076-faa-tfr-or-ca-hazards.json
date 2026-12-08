@@ -1,0 +1,632 @@
+[
+  {
+    "type": "tab",
+    "label": "FAA TFR OR CA Hazards",
+    "id": "7b2cc6057fc2f94c",
+    "info": "FAA TFR engine for FAA TFR OR CA Hazards. Fetch TFRs, build 3D CoT, stream via TCP, sync to mission.",
+    "disabled": true
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_sa_inject",
+    "type": "inject",
+    "z": "7b2cc6057fc2f94c",
+    "name": "SA ident (startup)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "600",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "143",
+    "topic": "sa-ident",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 40,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_sa_build"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_sa_build",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Build SA ident CoT",
+    "func": "var tak = global.get('tak_settings') || {};\nvar configs = global.get('arcgis_configs') || [];\nvar cfg = null;\nfor (var i = 0; i < configs.length; i++) {\n  if (configs[i].configName === 'FAA TFR OR CA Hazards') { cfg = configs[i]; break; }\n}\nvar creatorUid = '';\nif (cfg && cfg.creatorUid) creatorUid = String(cfg.creatorUid).trim();\nif (!creatorUid && tak.creatorUid) creatorUid = String(tak.creatorUid).trim();\nif (!creatorUid) { return null; }\nvar now = new Date();\nvar stale = new Date(now.getTime() + 120000);\nmsg.payload = {\n  event: {\n    _attributes: {\n      version: '2.0', uid: creatorUid,\n      type: 'a-f-G-E-S', how: 'h-g-i-g-o',\n      time: now.toISOString(), start: now.toISOString(), stale: stale.toISOString()\n    },\n    point: { _attributes: { lat: '0', lon: '0', hae: '0', ce: '9999999', le: '9999999' } },\n    detail: {\n      contact: [{ _attributes: { callsign: creatorUid } }],\n      __group: [{ _attributes: { name: 'GIS', role: 'Team Member' } }]\n    }\n  }\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 40,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_cot_to_xml"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_inject",
+    "type": "inject",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Poll timer (60s base)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "60",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "147",
+    "topic": "poll",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 120,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_load"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_load",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Load TFR FAA TFR OR CA Hazards",
+    "func": "var configs = global.get('arcgis_configs') || [];\nvar tak = global.get('tak_settings') || {};\nvar cfg = null;\nfor (var i = 0; i < configs.length; i++) {\n  if (configs[i].configName === 'FAA TFR OR CA Hazards') { cfg = configs[i]; break; }\n}\nif (!cfg) { return null; }\nif (!tak.serverUrl) { tak = Object.assign({}, tak, { serverUrl: tak.takHost || 'host.docker.internal' }); }\nvar pollKey = '_lastPoll_' + String(cfg.configName || '').replace(/[^A-Za-z0-9]/g, '_');\nvar lastPoll = global.get(pollKey) || 0;\nvar now = Date.now();\nvar intervalMs = ((cfg.tfrPollInterval || 15) * 60000);\nif (now - lastPoll < intervalMs) return null;\nglobal.set(pollKey, now);\nnode.warn('Polling: FAA TFR OR CA Hazards');\nmsg.url = 'https://tfr.faa.gov/tfrapi/exportTfrList';\nmsg._config = cfg;\nmsg.takSettings = tak;\nmsg.topic = 'FAA TFR OR CA Hazards';\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 120,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_http_list"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_http_list",
+    "type": "http request",
+    "z": "7b2cc6057fc2f94c",
+    "name": "GET TFR list",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 600,
+    "y": 120,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_filter"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_filter",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Filter & split TFRs",
+    "_templateKey": "tfr.filter_split",
+    "func": "var tfrs = msg.payload || [];\nvar cfg = msg._config;\nvar states = cfg.tfrStates || [];\n\n// Build set of enabled type strings from config\nvar typeMap = {\n  hazards: 'HAZARDS', security: 'SECURITY', vip: 'VIP',\n  spaceOps: 'SPACE OPERATIONS', airShows: 'AIR SHOWS/SPORTS',\n  uas: 'UAS PUBLIC GATHERING', special: 'SPECIAL'\n};\nvar enabledTypes = [];\nvar tt = cfg.tfrTypes || {};\nfor (var k in typeMap) {\n  if (tt[k] !== false) enabledTypes.push(typeMap[k]);\n}\n\n// Haversine distance in nautical miles\nfunction distNM(lat1, lon1, lat2, lon2) {\n  var R = 3440.065; // earth radius NM\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat/2) * Math.sin(dLat/2) +\n    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *\n    Math.sin(dLon/2) * Math.sin(dLon/2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\n\nvar rad = cfg.tfrRadius;\nvar filtered = [];\nfor (var i = 0; i < tfrs.length; i++) {\n  var t = tfrs[i];\n  // State filter\n  if (states.length > 0 && states.indexOf(t.state) < 0) continue;\n  // Type filter\n  if (enabledTypes.indexOf(t.type) < 0) continue;\n  var nid = t.notam_id.replace(/\\//g, '_');\n  filtered.push({\n    url: 'https://tfr.faa.gov/download/detail_' + nid + '.xml',\n    notamId: nid, state: t.state, type: t.type,\n    lat: t.lat, lon: t.lon\n  });\n}\n\n// Radius filter (applied after state+type since API gives lat/lon in description only)\n// The API doesn't provide lat/lon directly, so radius is applied in the CoT builder\n// after parsing the XML. Store the radius config for downstream use.\n\nnode.warn(cfg.configName + ': ' + filtered.length + ' TFRs after filter (from ' + tfrs.length + ', types: ' + enabledTypes.length + ')');\nif (filtered.length > 0) {\n  flow.set('_tfrUids', []);\n  flow.set('_tfrCount', filtered.length);\n  flow.set('_tfrDone', 0);\n} else {\n  node.warn(cfg.configName + ': 0 TFRs after filter \u2014 keeping previous UIDs to avoid false deletions');\n  return null;\n}\n\nvar msgs = [];\nfor (var i = 0; i < filtered.length; i++) {\n  msgs.push({ url: filtered[i].url, method: 'GET',\n    _tfrMeta: filtered[i], _config: cfg, takSettings: msg.takSettings,\n    topic: cfg.configName });\n}\nreturn [msgs];",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 180,
+    "y": 220,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_http_xml"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_http_xml",
+    "type": "http request",
+    "z": "7b2cc6057fc2f94c",
+    "name": "GET TFR XML",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 400,
+    "y": 220,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_xml_parse"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_xml_parse",
+    "type": "xml",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Parse XNOTAM",
+    "property": "payload",
+    "attr": "",
+    "chr": "",
+    "x": 580,
+    "y": 220,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_build_cot"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_build_cot",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Build TFR CoT",
+    "_templateKey": "tfr.build_cot",
+    "func": "var xml = msg.payload;\nvar cfg = msg._config;\nvar tak = global.get('tak_settings') || {};\nvar tfrHost = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '').trim() || tak.takHost || 'host.docker.internal';\nvar tfrBaseP = Number(tak.streamingPort || tak.streamPort || 8089);\nvar tfrPort = Number(cfg.cotStreamPort) || tfrBaseP;\n\nfunction hexArgb(hex, a) {\n  var r = parseInt(hex.substr(1,2),16);\n  var g = parseInt(hex.substr(3,2),16);\n  var b = parseInt(hex.substr(5,2),16);\n  var ai = Math.round((a !== undefined ? a : 1) * 255);\n  return ((ai << 24) | (r << 16) | (g << 8) | b);\n}\n\nvar sColor = (cfg.style && cfg.style.strokeColor) || '#FF6600';\nvar fColor = (cfg.style && cfg.style.fillColor) || '#FF6600';\nvar rawAlpha = cfg.style && cfg.style.fillAlpha;\nvar fa = (typeof rawAlpha === 'number') ? rawAlpha / 100 : 0.25;\nvar strokeArgb = hexArgb(sColor, 1);\nvar fillArgb = hexArgb(fColor, fa);\n\nfunction distNM(lat1, lon1, lat2, lon2) {\n  var R = 3440.065;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat/2) * Math.sin(dLat/2) +\n    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *\n    Math.sin(dLon/2) * Math.sin(dLon/2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\n\ntry {\n  var xnotam = xml['XNOTAM-Update'];\n  if (!xnotam || !xnotam.Group) throw new Error('Invalid XNOTAM');\n  var tfr_dict = xnotam.Group[0].Add[0].Not[0];\n  var tfr_info = tfr_dict.TfrNot[0].TFRAreaGroup;\n  var meta = msg._tfrMeta || {};\n  // Prefer list API notam_id (e.g. 6/4160 -> 6_4160). XML txtLocalName / hardcoded FDC series often mismatches FAA site.\n  var tfrId = meta.notamId || '';\n  if (!tfrId && tfr_dict.NotUid && tfr_dict.NotUid[0].txtLocalName) {\n    tfrId = String(tfr_dict.NotUid[0].txtLocalName[0]).replace(/\\//g, '_');\n  }\n  var remarks = (tfr_dict.txtDescrTraditional && tfr_dict.txtDescrTraditional[0]) || '';\n  var detailPageUrl = 'https://tfr.faa.gov/save_pages/detail_' + tfrId + '.html';\n  var detailViewerUrl = 'https://tfr.faa.gov/tfr3/?page=detail_' + tfrId;\n\n  var now = new Date();\n  var staleMs = ((cfg.tfrPollInterval || 15) * 60000) + 120000;\n  var stale = new Date(now.getTime() + staleMs);\n\n  function parseDMS(s) {\n    s = String(s).trim();\n    var m = s.match(/^(\\d{2,3})(\\d{2})(\\d{2}(?:\\.\\d+)?)([NSEW])$/);\n    if (m) {\n      var deg = parseInt(m[1]) + parseInt(m[2])/60 + parseFloat(m[3])/3600;\n      if (m[4] === 'S' || m[4] === 'W') deg = -deg;\n      return deg;\n    }\n    var n = parseFloat(s.replace(/[NSEW]/g, ''));\n    if (s.indexOf('S') >= 0 || s.indexOf('W') >= 0) n = -n;\n    return n;\n  }\n\n  function circleToRing(cLat, cLon, radiusNM, nPts) {\n    var ring = [];\n    var rLat = (radiusNM / 60) * (Math.PI / 180);\n    var rLon = rLat / Math.cos(cLat * Math.PI / 180);\n    for (var k = 0; k < nPts; k++) {\n      var angle = (2 * Math.PI * k) / nPts;\n      var lat = cLat + (radiusNM / 60) * Math.cos(angle);\n      var lon = cLon + (radiusNM / 60 / Math.cos(cLat * Math.PI / 180)) * Math.sin(angle);\n      ring.push({ lat: lat, lon: lon });\n    }\n    ring.push(ring[0]);\n    return ring;\n  }\n\n  var _builtCots = 0;\n  for (var i = 0; i < tfr_info.length; i++) {\n    var isShape = !!tfr_info[i].aseShapes;\n    var isCircle = !isShape && tfr_info[i].aseCircle;\n    if (!isShape && !isCircle) continue;\n\n    var labelArea = '';\n    if (i >= 1 && tfr_info[i].aseTFRArea && tfr_info[i].aseTFRArea[0].txtName) {\n      labelArea = tfr_info[i].aseTFRArea[0].txtName[0];\n    }\n    var idLabel = 'tfr-' + String(tfrId).replace(/_/g, '-');\n    var baseCallsign = (idLabel + (labelArea ? ' ' + labelArea : '')).trim();\n    var callsign = baseCallsign;\n    var lm = cfg.tfrLabelMode || 'faa_sequence';\n    if (lm === 'notam_first_line' && remarks) {\n      var lines = remarks.split(/\\r?\\n/);\n      var firstLn = '';\n      for (var li = 0; li < lines.length; li++) { if (lines[li] && String(lines[li]).trim()) { firstLn = String(lines[li]).trim(); break; } }\n      if (firstLn) callsign = firstLn.length > 96 ? firstLn.substring(0, 93) + '...' : firstLn;\n    } else if (lm === 'notam_short' && remarks) {\n      var one = String(remarks).replace(/\\s+/g, ' ').trim();\n      if (one.length > 64) one = one.substring(0, 61) + '...';\n      callsign = one;\n    } else if (lm === 'area_name' && labelArea) {\n      callsign = String(labelArea).trim();\n    }\n    callsign = String(callsign).replace(/[\\x00-\\x1f\\x7f]/g, '').replace(/\"/g, \"'\").trim();\n    if (!callsign) callsign = baseCallsign;\n    if (cfg.tfrUpperCase) callsign = callsign.toUpperCase();\n    var uid = (cfg.uidPrefix || 'tfr-') + tfrId + (labelArea ? '_' + labelArea.replace(/[^a-zA-Z0-9]/g,'_') : '');\n\n    var lat, lon, links = [];\n\n    if (isCircle) {\n      var circ = tfr_info[i].aseCircle[0];\n      lat = parseDMS(String(circ.geoLatCen[0]));\n      lon = parseDMS(String(circ.geoLongCen[0]));\n      var radVal = parseFloat(circ.valRadiusArc[0]) || 0;\n      var radUnit = String(circ.uomRadiusArc ? circ.uomRadiusArc[0] : 'NM').toUpperCase();\n      if (radUnit === 'KM') radVal *= 0.539957;\n      else if (radUnit === 'M') radVal *= 0.000539957;\n      var ring = circleToRing(lat, lon, radVal, 36);\n      for (var j = 0; j < ring.length; j++) {\n        links.push({ _attributes: { point: ring[j].lat + ',' + ring[j].lon } });\n      }\n    } else {\n      var firstAvx = tfr_info[i].aseShapes[0].Abd[0].Avx[0];\n      lat = parseDMS(String(firstAvx.geoLat[0]));\n      lon = parseDMS(String(firstAvx.geoLong[0]));\n      var linkPoints = tfr_info[i].abdMergedArea[0].Avx;\n      for (var j = 0; j < linkPoints.length; j++) {\n        var ptLat = parseDMS(String(linkPoints[j].geoLat[0]));\n        var ptLon = parseDMS(String(linkPoints[j].geoLong[0]));\n        links.push({ _attributes: { point: ptLat + ',' + ptLon } });\n      }\n    }\n\n    var rad = cfg.tfrRadius;\n    if (rad && rad.lat != null && rad.lon != null && rad.radiusNM) {\n      var d = distNM(rad.lat, rad.lon, lat, lon);\n      if (d > rad.radiusNM) { continue; }\n    }\n\n    var heightFt = 0;\n    if (tfr_info[i].aseTFRArea && tfr_info[i].aseTFRArea[0].valDistVerUpper) {\n      heightFt = parseFloat(tfr_info[i].aseTFRArea[0].valDistVerUpper[0]) || 0;\n    }\n    var heightM = heightFt * 0.3048;\n\n    // Add FAA detail page as Associated Link (like tfr2cot)\n    links.push({ _attributes: {\n      url: detailViewerUrl, relation: 'r-u', mime: 'text/html',\n      remarks: 'FAA TFR Detail: ' + callsign\n    } });\n\n    // Build rich remarks: NOTAM text + effective dates + FAA link\n    var richRemarks = remarks;\n    if (tfr_info[i].aseTFRArea && tfr_info[i].aseTFRArea[0]) {\n      var area = tfr_info[i].aseTFRArea[0];\n      if (area.dateEffective && area.dateEffective[0]) richRemarks += '\\nEffective: ' + area.dateEffective[0];\n      if (area.dateExpire && area.dateExpire[0]) richRemarks += '\\nExpires: ' + area.dateExpire[0];\n      if (area.valDistVerLower) richRemarks += '\\nFloor: ' + (area.valDistVerLower[0] || '0') + ' ft';\n      if (area.valDistVerUpper) richRemarks += '\\nCeiling: ' + (area.valDistVerUpper[0] || '0') + ' ft';\n    }\n    richRemarks += '\\n' + detailPageUrl + '\\n' + detailViewerUrl;\n\n    var detail = {\n      contact: [{ _attributes: { callsign: callsign } }],\n      remarks: richRemarks,\n      strokeColor: [{ _attributes: { value: String(strokeArgb) } }],\n      strokeWeight: [{ _attributes: { value: '2.0' } }],\n      fillColor: [{ _attributes: { value: String(fillArgb) } }],\n      labels_on: [{ _attributes: { value: (cfg.tfrLabelsOn !== false) ? 'true' : 'false' } }],\n      status: [{ _attributes: { readiness: 'true' } }],\n      link: links\n    };\n\n    if (cfg.tfr3D && heightM > 0) {\n      detail.height = [{ _attributes: { value: String(heightM) } }];\n      detail._geofence = [{ _attributes: {\n        elevationMonitored: 'true', minElevation: '0.0',\n        monitor: 'All', trigger: 'Both', tracking: 'false',\n        maxElevation: String(heightM), boundingSphere: '96000.0'\n      } }];\n    }\n\n    var uids = flow.get('_tfrUids') || [];\n    uids.push(uid);\n    flow.set('_tfrUids', uids);\n    _builtCots++;\n\n    node.send({\n      payload: { event: {\n        _attributes: { version: '2.0', uid: uid, type: 'u-d-f', how: 'h-e',\n          time: now.toISOString(), start: now.toISOString(), stale: stale.toISOString() },\n        point: { _attributes: { lat: String(lat), lon: String(lon), hae: '9999999.0', ce: '9999999.0', le: '9999999.0' } },\n        detail: detail\n      } },\n      topic: cfg.configName, _missionName: cfg.missionName,\n      host: tfrHost, port: tfrPort\n    });\n  }\n  // v10.1.25 R2: some TFRs (e.g. the standing DC security NOTAM 5/7224) are\n  // codeShpPrt=COMPOSITE reference-airspace entries with ZERO coordinates in the\n  // detail XML \u2014 nothing drawable. Say so instead of a misleading silent 'parsed'.\n  if (_builtCots === 0) node.warn(cfg.configName + ': ' + tfrId + ': no drawable geometry (composite/reference-airspace TFR) \u2014 skipped');\n} catch(e) { node.warn(cfg.configName + ' TFR parse error: ' + e.message); }\n\nvar done = (flow.get('_tfrDone') || 0) + 1;\nflow.set('_tfrDone', done);\nnode.warn(cfg.configName + ': TFR ' + done + '/' + flow.get('_tfrCount') + ' parsed');\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 740,
+    "y": 220,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_cot_to_xml"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_cot_to_xml",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "CoT JSON -> XML",
+    "_templateKey": "shared.cot_to_xml",
+    "func": "// v10.1.5 W4: pre-built XML (tombstone t-x-d-d ForceDelete) passes straight through.\nif (msg._rawCotXml) { msg.payload = Buffer.from(msg._rawCotXml, 'utf8'); return msg; }\nvar e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = e.point._attributes;\nvar d = e.detail || {};\n\nvar xml = '<event version=\"' + a.version + '\" uid=\"' + a.uid + '\" type=\"' + a.type + '\"'\n  + ' how=\"' + a.how + '\" time=\"' + a.time + '\" start=\"' + a.start + '\" stale=\"' + a.stale + '\">'\n  + '<point lat=\"' + p.lat + '\" lon=\"' + p.lon + '\" hae=\"' + p.hae + '\" ce=\"' + p.ce + '\" le=\"' + p.le + '\"/>'\n  + '<detail>';\n\nfunction xmlAttr(s) {\n  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/\"/g,'&quot;').replace(/</g,'&lt;');\n}\nif (d.contact && d.contact[0]) xml += '<contact callsign=\"' + xmlAttr(d.contact[0]._attributes.callsign) + '\"/>';\nif (d.remarks != null) xml += '<remarks>' + String(d.remarks).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</remarks>';\nif (d.strokeColor && d.strokeColor[0]) xml += '<strokeColor value=\"' + d.strokeColor[0]._attributes.value + '\"/>';\nif (d.strokeWeight && d.strokeWeight[0]) xml += '<strokeWeight value=\"' + d.strokeWeight[0]._attributes.value + '\"/>';\nif (d.fillColor && d.fillColor[0]) xml += '<fillColor value=\"' + d.fillColor[0]._attributes.value + '\"/>';\nif (d.labels_on && d.labels_on[0]) xml += '<labels_on value=\"' + d.labels_on[0]._attributes.value + '\"/>';\n\nif (d.link && d.link.length) {\n  for (var i = 0; i < d.link.length; i++) {\n    var la = d.link[i]._attributes;\n    if (la.point) {\n      xml += '<link point=\"' + la.point + '\"/>';\n    } else if (la.url) {\n      xml += '<link url=\"' + la.url.replace(/&/g,'&amp;') + '\"';\n      if (la.remarks) xml += ' remarks=\"' + la.remarks.replace(/&/g,'&amp;').replace(/\"/g,'&quot;') + '\"';\n      if (la.relation) xml += ' relation=\"' + la.relation + '\"';\n      if (la.mime) xml += ' mime=\"' + la.mime + '\"';\n      xml += '/>';\n    }\n  }\n}\n\nif (d.usericon && d.usericon[0]) xml += '<usericon iconsetpath=\"' + d.usericon[0]._attributes.iconsetpath + '\"/>';\nif (d.height && d.height[0]) xml += '<height value=\"' + d.height[0]._attributes.value + '\"/>';\nif (d.status && d.status[0]) xml += '<status readiness=\"' + d.status[0]._attributes.readiness + '\"/>';\nif (d.precisionlocation && d.precisionlocation[0]) xml += '<precisionlocation altsrc=\"' + d.precisionlocation[0]._attributes.altsrc + '\"/>';\nif (d._geofence && d._geofence[0]) {\n  var gf = d._geofence[0]._attributes;\n  xml += '<_geofence elevationMonitored=\"' + gf.elevationMonitored + '\"'\n    + ' minElevation=\"' + gf.minElevation + '\"'\n    + ' monitor=\"' + gf.monitor + '\"'\n    + ' trigger=\"' + gf.trigger + '\"'\n    + ' tracking=\"' + gf.tracking + '\"'\n    + ' maxElevation=\"' + gf.maxElevation + '\"'\n    + ' boundingSphere=\"' + gf.boundingSphere + '\"/>';\n}\n\nif (msg._missionName) {\n  xml += '<marti><dest mission=\"' + msg._missionName + '\"/></marti>';\n}\n// Phase 1B: flow attribution inside <detail>. TAK Server's CoT parser ignores unknown\n// elements, so this is a safe no-op for downstream consumers but lets centralized log\n// correlation tie each CoT back to a specific Configurator feed even when multiple\n// feeds share a cert identity (admin or nodered). The element is <__nodered> with a\n// double-underscore prefix to match TAK's convention for proprietary/extension tags.\nvar _flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (_flowName) {\n  var _flowEsc = String(_flowName).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\"/g,'&quot;');\n  xml += '<__nodered flow=\"' + _flowEsc + '\"/>';\n}\nxml += '</detail></event>\\n';\n\nmsg.payload = Buffer.from(xml, 'utf8');\nif (msg.payload.length > 5000) node.warn('CoT ' + a.uid + ': ' + msg.payload.length + ' bytes');\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 180,
+    "y": 320,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_rate_stream"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_rate_stream",
+    "type": "delay",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Throttle (10/sec)",
+    "pauseType": "rate",
+    "timeout": "1",
+    "timeoutUnits": "seconds",
+    "rate": "10",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 400,
+    "y": 320,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_tcp_out"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_tcp_out",
+    "type": "tcp out",
+    "z": "7b2cc6057fc2f94c",
+    "name": "CoT -> TAK :8089",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_tak",
+    "x": 600,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_catch_stream",
+    "type": "catch",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Stream errors",
+    "scope": [
+      "faa_tfr_or_ca_hazards_tcp_out"
+    ],
+    "uncaught": false,
+    "x": 180,
+    "y": 380,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_debug_stream"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_debug_stream",
+    "type": "debug",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Stream error",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 400,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_recon_inject",
+    "type": "inject",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Reconcile timer (90s)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "60",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "151",
+    "topic": "reconcile",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 460,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_recon_load"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_recon_load",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Load config for reconcile",
+    "func": "var configs = global.get('arcgis_configs') || [];\nvar tak = global.get('tak_settings') || {};\nvar cfg = null;\nfor (var i = 0; i < configs.length; i++) {\n  if (configs[i].configName === 'FAA TFR OR CA Hazards') { cfg = configs[i]; break; }\n}\nif (!cfg) { node.warn('FAA TFR OR CA Hazards reconcile: no config in global arcgis_configs'); return null; }\nif (!tak.serverUrl) { tak = Object.assign({}, tak, { serverUrl: tak.takHost || 'host.docker.internal' }); }\nmsg._config = cfg;\nmsg.takSettings = tak;\nmsg.topic = 'FAA TFR OR CA Hazards';\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 460,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_build_sub",
+        "faa_tfr_or_ca_hazards_build_m"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_build_sub",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Build subscribe URL",
+    "_templateKey": "shared.build_sub",
+    "func": "var tak = msg.takSettings;\nvar cfg = msg._config;\nvar missionName = cfg.missionName;\nvar subscribed = global.get('_subscribed') || {};\nif (subscribed[missionName]) return null;\nsubscribed[missionName] = Date.now();\nglobal.set('_subscribed', subscribed);\nvar host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '');\nvar creatorUid = String((cfg && cfg.creatorUid) || (tak && tak.creatorUid) || 'nodered').trim();\nmsg.url = 'https://' + host + ':' + (tak.missionApiPort || 8443)\n  + '/Marti/api/missions/' + encodeURIComponent(missionName)\n  + '/subscription?uid=' + encodeURIComponent(creatorUid);\nmsg.method = 'PUT';\nmsg.headers = { 'accept': '*/*', 'Content-Type': 'application/json' };\nif (tak && tak.missionBearerToken) {\n  msg.headers.Authorization = 'Bearer ' + String(tak.missionBearerToken).trim();\n}\nmsg.payload = '';\nnode.warn('Subscribing to ' + missionName + ' as ' + creatorUid);\nvar _tak = tak; var _mn = missionName; var _uid = creatorUid;\nsetTimeout(function() {\n  try {\n    // Cert preference: nodered.pem (Phase 1A flat-file user) > admin.pem (fallback).\n    // When nodered created the mission itself, it's already MISSION_OWNER; the elevation\n    // call is a no-op success. When admin is in use, this re-asserts admin's owner role\n    // after the subscribe step downgraded it via defaultRole assignment.\n    var _c, _k;\n    if (_nodeFs.existsSync('/certs/nodered.pem') && _nodeFs.existsSync('/certs/nodered.key')) {\n      _c = '/certs/nodered.pem'; _k = '/certs/nodered.key';\n    } else {\n      _c = '/certs/admin.pem'; _k = '/certs/admin.key';\n    }\n    var _co = _nodeFs.existsSync(_c) ? { cert: _nodeFs.readFileSync(_c), key: _nodeFs.readFileSync(_k), passphrase: 'REDACTED' } : {};\n    var _ro = Object.assign({ hostname: _tak.serverUrl.replace(/^https?:\\/\\//i,'').replace(/\\/$/,''),\n      port: parseInt(String(_tak.missionApiPort || 8443)),\n      path: '/Marti/api/missions/' + encodeURIComponent(_mn) + '/role?username=' + encodeURIComponent(_uid) + '&clientUid=' + encodeURIComponent(_uid) + '&role=MISSION_OWNER',\n      method: 'PUT', rejectUnauthorized: false,\n      headers: { 'accept': '*/*', 'Content-Type': 'application/json', 'Content-Length': '0' }\n    }, _co);\n    if (_tak.missionBearerToken) _ro.headers.Authorization = 'Bearer ' + String(_tak.missionBearerToken).trim();\n    var _r = _nodeHttps.request(_ro, function(rs) { node.warn('Elevated ' + _uid + ' to MISSION_OWNER on ' + _mn + ' (HTTP ' + rs.statusCode + ', cert=' + (_c.indexOf('nodered')>=0?'nodered':'admin') + ')'); });\n    _r.on('error', function(e) { node.warn('Elevation error: ' + e.message); });\n    _r.end();\n  } catch(e) { node.warn('Elevation setup error: ' + e.message); }\n}, 5000);\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+      {
+        "var": "_nodeHttps",
+        "module": "https"
+      },
+      {
+        "var": "_nodeFs",
+        "module": "fs"
+      }
+    ],
+    "x": 400,
+    "y": 460,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_http_sub"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_http_sub",
+    "type": "http request",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Subscribe to mission",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "tls": "tls_tak",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 600,
+    "y": 460,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_fn_elevate"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_fn_elevate",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Elevate to MISSION_OWNER",
+    "_templateKey": "kml.fn_elevate",
+    "func": "var cfg = msg._config || {};\nvar missionName = cfg.missionName || '?';\nvar sc = msg.statusCode || '?';\n// Elevation is handled inline (setTimeout w/ nodered.pem-or-admin.pem in Build subscribe URL).\n// Log subscribe result only \u2014 do NOT clear _subscribed on 5xx.\n// TAK Server returns 500 for re-subscribe on read-only missions; clearing causes retry spam.\nif (typeof sc === 'number' && sc >= 400) {\n  node.warn('Subscribe ' + missionName + ' HTTP ' + sc + ' (already subscribed or read-only \u2014 normal)');\n} else {\n  node.warn('Subscribe ' + missionName + ' HTTP ' + sc + ' OK \u2014 elevation handled inline');\n}\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 800,
+    "y": 460,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_debug_sub"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_debug_sub",
+    "type": "debug",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Subscribe result FAA TFR OR CA Hazards",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "topic",
+    "statusType": "auto",
+    "x": 1000,
+    "y": 460,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_build_m",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Build mission GET URL",
+    "_templateKey": "shared.build_m",
+    "func": "var tak = msg.takSettings;\nvar cfg = msg._config;\nvar host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '');\nfunction getJsid(m) {\n  if (m && m.responseCookies && m.responseCookies.JSESSIONID && m.responseCookies.JSESSIONID.value) {\n    return String(m.responseCookies.JSESSIONID.value);\n  }\n  var sc = m && m.headers && m.headers['set-cookie'];\n  if (Array.isArray(sc) && sc.length) {\n    var x = String(sc[0]).match(/JSESSIONID=([^;]+)/);\n    if (x && x[1]) return x[1];\n  }\n  if (typeof sc === 'string') {\n    var y = sc.match(/JSESSIONID=([^;]+)/);\n    if (y && y[1]) return y[1];\n  }\n  return '';\n}\nfunction getBearer(m, tk) {\n  if (tk && tk.missionBearerToken) return String(tk.missionBearerToken).trim();\n  if (m && m._missionBearer) return String(m._missionBearer).trim();\n  return '';\n}\nmsg.url = 'https://' + host + ':' + (tak.missionApiPort || 8443)\n  + '/Marti/api/missions/' + encodeURIComponent(cfg.missionName);\nvar jsid = getJsid(msg);\nif (jsid) msg._missionCookie = 'JSESSIONID=' + jsid;\nvar bearer = getBearer(msg, tak);\nif (bearer) msg._missionBearer = bearer;\nmsg.headers = { 'accept': '*/*' };\nif (msg._missionCookie) msg.headers.Cookie = msg._missionCookie;\nif (msg._missionBearer) msg.headers.Authorization = 'Bearer ' + msg._missionBearer;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 180,
+    "y": 540,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_http_m"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_http_m",
+    "type": "http request",
+    "z": "7b2cc6057fc2f94c",
+    "name": "GET mission",
+    "method": "GET",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "tls": "tls_tak",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 400,
+    "y": 540,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_reconcile"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_reconcile",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "TFR Reconcile (diff)",
+    "_templateKey": "tfr.reconcile",
+    "func": "var mData = msg.payload;\nif (typeof mData === 'string') { try { mData = JSON.parse(mData); } catch (e) {} }\nvar cfg = msg._config;\nvar tak = msg.takSettings;\nvar topicCfg = cfg.configName || 'unnamed';\nmsg.topic = topicCfg;\nvar prefix = cfg.uidPrefix || 'tfr-';\n\nvar tfrUids = flow.get('_tfrUids') || [];\nif (tfrUids.length === 0) {\n  var _cnt = flow.get('_tfrCount') || 0;\n  var _done = flow.get('_tfrDone') || 0;\n  if (_cnt > 0 && _done >= _cnt) {\n    node.warn(topicCfg + ' reconcile: poll parsed ' + _cnt + ' TFR(s) but 0 produced drawable geometry (composite/reference-airspace only?) \u2014 nothing to sync');\n  } else {\n    node.warn(topicCfg + ' reconcile: skipping \u2014 poll has not produced TFR data yet');\n  }\n  return null;\n}\nvar tfrMap = {};\nfor (var i = 0; i < tfrUids.length; i++) tfrMap[tfrUids[i]] = true;\n\nvar existing = {};\ntry {\n  var mission = null;\n  if (mData && mData.data) {\n    mission = Array.isArray(mData.data) ? mData.data[0] : mData.data;\n  }\n  if (mission && mission.uids) {\n    for (var i=0;i<mission.uids.length;i++) {\n      var u = mission.uids[i];\n      var uid = (typeof u === 'string') ? u : (u.data || u.uid || u);\n      if (typeof uid === 'string') existing[uid] = true;\n    }\n  }\n  if (mission && mission.contents) {\n    for (var i=0;i<mission.contents.length;i++) {\n      var c = mission.contents[i];\n      if (c.data && c.data.uid) existing[c.data.uid] = true;\n    }\n  }\n} catch(e) { node.warn('Could not parse mission: ' + e.message); }\n\nvar host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '');\nvar baseUrl = 'https://' + host + ':' + (tak.missionApiPort || 8443)\n  + '/Marti/api/missions/' + encodeURIComponent(cfg.missionName);\nvar creator = encodeURIComponent(String((cfg && cfg.creatorUid) || (tak && tak.creatorUid) || 'nodered').trim());\n\nvar cookie = msg._missionCookie || '';\nvar bearer = msg._missionBearer || '';\nif (!cookie && msg.responseCookies && msg.responseCookies.JSESSIONID && msg.responseCookies.JSESSIONID.value) {\n  cookie = 'JSESSIONID=' + String(msg.responseCookies.JSESSIONID.value);\n}\nif (!cookie && msg.headers && msg.headers['set-cookie']) {\n  var sc = msg.headers['set-cookie'];\n  if (Array.isArray(sc) && sc.length) {\n    var a2 = String(sc[0]).match(/JSESSIONID=([^;]+)/);\n    if (a2 && a2[1]) cookie = 'JSESSIONID=' + a2[1];\n  } else if (typeof sc === 'string') {\n    var b = sc.match(/JSESSIONID=([^;]+)/);\n    if (b && b[1]) cookie = 'JSESSIONID=' + b[1];\n  }\n}\n\nvar nPut = 0, nDel = 0;\nvar newUids = [];\nfor (var uid in tfrMap) {\n  if (!existing[uid]) { nPut++; newUids.push(uid); }\n}\nif (newUids.length > 0) {\n  var putMsg = {\n    topic: topicCfg, payload: {},\n    _missionCookie: cookie, _missionBearer: bearer,\n    _putUrl: baseUrl + '/contents?creatorUid=' + creator,\n    _putUids: newUids\n  };\n  node.warn(topicCfg + ' reconcile: sending PUT msg, url=' + putMsg._putUrl + ' uids=' + newUids.length);\n  node.send([putMsg, null]);\n}\nvar forcePurge = global.get('_forcePurge') || {};\nvar strictMode = (cfg.strictMode !== false);\nvar oneShotPurge = forcePurge[topicCfg] === true;\nvar cleanOrphans = strictMode || oneShotPurge;\n\n// v10.1.34: the same single-poll-trust guards the ArcGIS engine got in 10.1.31.\n// This engine is a separate, older, duplicated implementation of the same job\n// (see deploy.sh 602 vs 605) and had NONE of them \u2014 not even the '0 features'\n// guard \u2014 so one bad poll deleted live shapes. It is materially less dangerous\n// than the ArcGIS case because there is no tombstone/ForceDelete machinery here:\n// a wrong delete stops at the mission and cannot be broadcast at every EUD or\n// repeated for days. Converging the two engines is the real fix and is on the\n// roadmap; these guards stop the bleeding without a rewrite.\n// v10.1.34: TIME-based, and with the magnitude guard the ArcGIS engine has. Shipped\n// first as 3 consecutive polls with no magnitude guard, on the reasoning that TFR is\n// lower risk because it has no ForceDelete machinery. Both halves were wrong, proven\n// on test12 2026-08-15: this engine polls every 60s, so 3 polls is 3 minutes of cover,\n// and a 4-minute upstream blip (17 TFRs -> 1 -> back to 17) deleted 16 of 17 live\n// shapes and re-added 14 three minutes later. The no-ForceDelete argument was about\n// blast radius to DEVICES; it ignored that the mission itself gets gutted.\nvar TFR_MIN_ABSENCE_MS = 15 * 60000;\nvar TFR_MASS_ABSENCE_MS = 30 * 60000;\nvar TFR_MAG_FRACTION = 0.25;\nvar TFR_MAG_FLOOR = 5;\nvar tfrMissKey = '_tfrMissStreak';\nvar tfrMisses = flow.get(tfrMissKey) || {};\nvar nHeld = 0;\nvar _nowTfr = Date.now();\n// Migrate v10.1.34-early state: counters -> epoch ms (see the ArcGIS engine).\nfor (var _tk2 in tfrMisses) { if (!(tfrMisses[_tk2] > 1e12)) tfrMisses[_tk2] = _nowTfr; }\n\nif (Object.keys(tfrMap).length === 0) {\n  // 0 parsed TFRs with a mission full of them is a parse/fetch failure, not an\n  // empty airspace. Deleting on it would wipe the mission.\n  node.warn(topicCfg + ': 0 TFRs parsed this poll \u2014 skipping deletes to protect mission contents');\n} else {\n  var tfrCandidates = [];\n  for (var uid in existing) {\n    var matchesPrefix = (uid.indexOf(prefix) === 0);\n    if (!tfrMap[uid] && (cleanOrphans || matchesPrefix)) tfrCandidates.push(uid);\n  }\n  var nTfrExisting = Object.keys(existing).length;\n  var tfrMass = !oneShotPurge && tfrCandidates.length > TFR_MAG_FLOOR\n    && tfrCandidates.length > nTfrExisting * TFR_MAG_FRACTION;\n  var tfrNeedAbsent = tfrMass ? TFR_MASS_ABSENCE_MS : TFR_MIN_ABSENCE_MS;\n  for (var ci2 = 0; ci2 < tfrCandidates.length; ci2++) {\n    var uid = tfrCandidates[ci2];\n    {\n      if (!tfrMisses[uid]) tfrMisses[uid] = _nowTfr;\n      if (!oneShotPurge && (_nowTfr - tfrMisses[uid]) < tfrNeedAbsent) { nHeld++; continue; }\n      delete tfrMisses[uid];\n      nDel++;\n      node.send([null, {\n        method: 'DELETE',\n        url: baseUrl + '/contents?uid=' + encodeURIComponent(uid) + '&creatorUid=' + creator,\n        headers: { 'accept': '*/*' },\n        _missionCookie: cookie, _missionBearer: bearer,\n        payload: '', topic: topicCfg\n      }]);\n    }\n  }\n  if (tfrMass && nHeld > 0) {\n    node.warn(topicCfg + ': MASS-DELETE GUARD \u2014 this poll claims ' + tfrCandidates.length\n      + ' of ' + nTfrExisting + ' mission UIDs are gone; holding ' + nHeld\n      + ' until they have been absent ' + (TFR_MASS_ABSENCE_MS / 60000) + ' min');\n  }\n  // A UID the source still returns clears its streak; prune entries for UIDs the\n  // mission no longer holds so the map cannot grow unbounded.\n  for (var tk in tfrMap) { if (tfrMisses[tk]) delete tfrMisses[tk]; }\n  for (var mk in tfrMisses) { if (!existing[mk]) delete tfrMisses[mk]; }\n}\nflow.set(tfrMissKey, tfrMisses);\nif (oneShotPurge) {\n  delete forcePurge[topicCfg];\n  global.set('_forcePurge', forcePurge);\n  node.warn(topicCfg + ': one-shot purge complete, DELETED ' + nDel + ' orphan UIDs');\n}\nnode.warn(topicCfg + ' reconcile: ' + nPut + ' PUT, ' + nDel + ' DELETE, '\n  + (nHeld > 0 ? nHeld + ' held, ' : '')\n  + tfrUids.length + ' TFR, ' + Object.keys(existing).length + ' in mission' + (strictMode ? ' [strict]' : ''));\n// _tfrUids is reset only at the start of each poll (Filter & split), not here \u2014\n// clearing here caused the next timer reconcile to DELETE everything.\nreturn null;",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 580,
+    "y": 540,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_delay_put"
+      ],
+      [
+        "faa_tfr_or_ca_hazards_delay_del"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_delay_put",
+    "type": "delay",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Wait 30s for cache",
+    "pauseType": "delay",
+    "timeout": "30",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 780,
+    "y": 540,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_build_put"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_build_put",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Build PUT UIDs",
+    "_templateKey": "shared.build_put",
+    "func": "var uids = msg._putUids || [];\nif (!msg._putUrl || uids.length === 0) return null;\n// Chunk large PUTs: TAK Server 500s on a single multi-MB mission-contents PUT.\n// ~140 UIDs (POWER-OUTAGES) is the largest single PUT proven good in the field.\n// v10.1.25 R4: chunk size is ADAPTIVE per tab. TAK 5.7 rolls back a WHOLE\n// contents-PUT (silent NPE -> 500 code 6) if ANY uid in it has no CoT in the\n// repository, so log_action halves _putChunkSize on a failed batch (floor 1,\n// where the bad uid gets named) and doubles it back on success (cap 100).\nvar missionKey = String(msg._putUrl).replace(/\\?.*$/, '');\nvar now = Date.now();\nvar inflight = global.get('_missionPutInflight') || {};\nObject.keys(inflight).forEach(function(k) { if (now - inflight[k] > 20000) delete inflight[k]; });\nif (inflight[missionKey]) {\n  node.warn((msg.topic || '') + ' PUT skipped this cycle (another write in flight for this mission \u2014 avoids TAK mission_uid_pkey 500)');\n  global.set('_missionPutInflight', inflight);\n  return null;\n}\ninflight[missionKey] = now;\nglobal.set('_missionPutInflight', inflight);\nvar CHUNK = flow.get('_putChunkSize') || 100;\nvar headers = { 'accept': '*/*', 'Content-Type': 'application/json' };\nif (msg._missionCookie) headers.Cookie = msg._missionCookie;\nif (msg._missionBearer) headers.Authorization = 'Bearer ' + msg._missionBearer;\nif (uids.length <= CHUNK) {\n  msg.method = 'PUT';\n  msg.url = msg._putUrl;\n  msg.headers = headers;\n  msg.payload = { uids: uids };\n  msg._isBatchPut = true; msg._sentUids = uids; msg._missionPutKey = missionKey;\n  node.warn(msg.topic + ' PUT -> ' + uids.length + ' UIDs -> ' + msg.url);\n  return msg;\n}\n// Large delta (e.g. cold-start seed of a nationwide feed): split into chunks\n// fired SEQUENTIALLY. TAK's mission-content write is delete-then-insert on\n// mission_uid; overlapping PUTs to the same mission race the mission_uid_pkey\n// constraint -> 500. The 3s spacing keeps ~one PUT in flight at a time.\n// setTimeout is the function node's managed timer (auto-cleared on redeploy).\nvar url = msg._putUrl, topic = msg.topic;\nvar total = Math.ceil(uids.length / CHUNK);\nnode.warn(topic + ' PUT -> ' + uids.length + ' UIDs in ' + total + ' chunks of <=' + CHUNK + ' -> ' + url);\nvar pos = 0, idx = 0;\nfunction fire() {\n  var chunk = uids.slice(pos, pos + CHUNK);\n  pos += CHUNK; idx++;\n  node.send({\n    method: 'PUT', url: url, headers: headers,\n    payload: { uids: chunk }, topic: topic,\n    _putChunk: idx, _putChunkTotal: total,\n    _isBatchPut: true, _sentUids: chunk, _missionPutKey: missionKey\n  });\n  if (pos < uids.length) setTimeout(fire, 3000);\n}\nfire();\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 180,
+    "y": 620,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_http_action"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_http_action",
+    "type": "http request",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Mission API (PUT/DELETE)",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "body",
+    "tls": "tls_tak",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 420,
+    "y": 620,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_log_action"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_delay_del",
+    "type": "delay",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Rate limit 1/s",
+    "pauseType": "rate",
+    "timeout": "1",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 420,
+    "y": 670,
+    "wires": [
+      [
+        "faa_tfr_or_ca_hazards_http_action"
+      ]
+    ]
+  },
+  {
+    "id": "faa_tfr_or_ca_hazards_log_action",
+    "type": "function",
+    "z": "7b2cc6057fc2f94c",
+    "name": "Log API result",
+    "_templateKey": "shared.log_action",
+    "func": "var code = msg.statusCode || '?';\nvar method = msg.method || '?';\nvar feed = msg.topic || 'unknown';\nvar body = (typeof msg.payload === 'string') ? msg.payload.substring(0, 300)\n  : (msg.payload != null ? JSON.stringify(msg.payload).substring(0, 300) : '');\nvar dup = /duplicate key|already exists|mission_uid_pkey/i.test(body);\nvar ok = (code >= 200 && code < 300) || (method === 'PUT' && dup);\nvar label = feed + ' ' + method + ' -> ' + code + (ok ? (dup ? ' duplicate (idempotent OK)' : ' OK') : ' FAIL');\nif (!ok) {\n  node.warn(label + (body ? ' - ' + body : ''));\n} else {\n  node.warn(label);\n}\nif (msg._missionPutKey) {\n  var inf = global.get('_missionPutInflight') || {};\n  delete inf[msg._missionPutKey];\n  global.set('_missionPutInflight', inf);\n}\n// v10.1.25 R4: adaptive chunk feedback \u2014 TAK 5.7 rejects an entire contents-PUT\n// when ANY uid in it lacks a CoT in the repository; shrink toward 1 so one bad\n// uid can't starve the whole feed (the next poll re-PUTs whatever is missing).\nif (msg._isBatchPut && method === 'PUT') {\n  var cur = flow.get('_putChunkSize') || 100;\n  if (!ok) {\n    if (cur > 1) {\n      var next = Math.max(1, Math.floor(cur / 2));\n      flow.set('_putChunkSize', next);\n      node.warn(feed + ': batch PUT failed \u2014 shrinking PUT chunk ' + cur + ' -> ' + next + ' for next poll (isolating a uid TAK rejects)');\n    } else {\n      var bad = (msg._sentUids && msg._sentUids[0]) || '?';\n      node.warn(feed + ': uid ' + bad + ' rejected by TAK (500 at chunk=1 \u2014 likely no CoT in repository); skipped this cycle');\n    }\n  } else if (cur < 100) {\n    var up = Math.min(100, cur * 2);\n    flow.set('_putChunkSize', up);\n    node.warn(feed + ': PUT healthy \u2014 chunk size restored ' + cur + ' -> ' + up);\n  }\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 640,
+    "y": 620,
+    "wires": [
+      []
+    ]
+  }
+]
