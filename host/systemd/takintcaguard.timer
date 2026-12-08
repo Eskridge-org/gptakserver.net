@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK Intermediate CA expiry monitor daily
+
+[Timer]
+OnBootSec=2h
+OnUnitActiveSec=1d
+Unit=takintcaguard.service
+
+[Install]
+WantedBy=timers.target

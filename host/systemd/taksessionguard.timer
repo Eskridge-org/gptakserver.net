@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK session visibility monitor every 5 minutes
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=5min
+Unit=taksessionguard.service
+
+[Install]
+WantedBy=timers.target

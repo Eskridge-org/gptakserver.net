@@ -1,0 +1,10 @@
+[Unit]
+Description=Run online DB repack weekly (Sunday 4am)
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00
+Persistent=true
+Unit=takdbrepack.service
+
+[Install]
+WantedBy=timers.target

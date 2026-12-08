@@ -1,0 +1,12 @@
+[Unit]
+Description=Guard Dog Unexpected-Restart Detector
+After=network-online.target takwerx-console.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=300
+ExecStart=/opt/tak-guarddog/tak-restart-watch.sh
+
+[Install]
+WantedBy=multi-user.target

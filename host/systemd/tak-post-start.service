@@ -1,0 +1,13 @@
+[Unit]
+Description=Guard Dog Post-Start Orchestrator (starts Authentik, TAK Portal, CloudTAK after TAK)
+After=takserver.service docker.service
+Wants=takserver.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=1200
+ExecStart=/opt/tak-guarddog/tak-post-start.sh
+
+[Install]
+WantedBy=multi-user.target

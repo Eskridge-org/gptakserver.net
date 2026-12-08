@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK Server JVM Monitor (enrollment breaks on any JVM but 17)
+After=takserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-jvm-watch.sh

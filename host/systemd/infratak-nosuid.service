@@ -1,0 +1,15 @@
+# Written by takwerx-broker (ops #645 W2.5). Do not edit: the broker rewrites it.
+[Unit]
+Description=infra-TAK: no setuid or device files in folders the console can write
+DefaultDependencies=no
+After=local-fs.target
+Before=docker.service containerd.service takwerx-console.service takwerx-broker.service sysinit.target
+ConditionPathExists=/usr/local/lib/infratak-broker/current/broker/takwerx_broker.py
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -I /usr/local/lib/infratak-broker/current/broker/takwerx_broker.py nosuid
+
+[Install]
+WantedBy=sysinit.target

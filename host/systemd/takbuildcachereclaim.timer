@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Docker build-cache reclaim hourly (disk-capacity hygiene)
+
+[Timer]
+OnBootSec=45min
+OnUnitActiveSec=1h
+Unit=takbuildcachereclaim.service
+
+[Install]
+WantedBy=timers.target

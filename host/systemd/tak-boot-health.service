@@ -1,0 +1,12 @@
+[Unit]
+Description=Guard Dog post-boot SOP health report
+After=tak-post-start.service docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=3600
+ExecStart=/opt/tak-guarddog/tak-boot-health.sh
+
+[Install]
+WantedBy=multi-user.target

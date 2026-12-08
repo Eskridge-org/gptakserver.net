@@ -1,0 +1,11 @@
+[Unit]
+Description=TAK Relay Tunnel Monitor Timer
+Requires=takrelayguard.service
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

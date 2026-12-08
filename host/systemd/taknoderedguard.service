@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog Node-RED Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-nodered-watch.sh

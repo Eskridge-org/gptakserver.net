@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the TAK Server JVM every 15 minutes
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=15min
+Unit=takjvmguard.service
+
+[Install]
+WantedBy=timers.target

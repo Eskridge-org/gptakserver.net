@@ -1,0 +1,14 @@
+[Unit]
+Description=MediaMTX RTSP/HLS/SRT Streaming Server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mediamtx /usr/local/etc/mediamtx.yml
+Restart=always
+RestartSec=5
+User=mediamtx
+SupplementaryGroups=caddy
+
+[Install]
+WantedBy=multi-user.target

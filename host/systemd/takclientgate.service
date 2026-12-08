@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog TAK client gate release (boot backstop)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-client-gate.sh release

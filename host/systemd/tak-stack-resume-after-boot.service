@@ -1,0 +1,13 @@
+[Unit]
+Description=Resume paused TAK stack after boot
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/home/dad/tak-stack-pause/paused
+
+[Service]
+Type=oneshot
+ExecStart=/home/dad/bin/resume-tak-stack.sh
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

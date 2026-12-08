@@ -1,0 +1,19 @@
+[Unit]
+Description=Publish Allen Creek MeshCore neighbors to TAK
+After=network-online.target takserver.service meshcore-allencreek-clocksync.timer
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dad
+Group=dad
+SupplementaryGroups=dialout
+WorkingDirectory=/home/dad/meshcore/tak
+ExecStart=/usr/bin/python3 /home/dad/meshcore/tak/publish.py
+Restart=always
+RestartSec=15
+Nice=10
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

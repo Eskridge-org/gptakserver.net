@@ -1,0 +1,7 @@
+[Unit]
+Description=infra-TAK console daily restart (idle-gated)
+After=takwerx-console.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tak-console-restart.sh

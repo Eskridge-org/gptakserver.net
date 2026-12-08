@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK OOM guard dog every 1 minute
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=1min
+Unit=takoomguard.service
+
+[Install]
+WantedBy=timers.target

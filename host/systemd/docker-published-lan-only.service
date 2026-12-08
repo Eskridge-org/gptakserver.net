@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep Docker published admin and media ports on the LAN
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/dad/bin/docker-published-lan-only.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=TAK Server Health Check Endpoint
+After=network.target takserver.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/tak-guarddog/tak-health-endpoint.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

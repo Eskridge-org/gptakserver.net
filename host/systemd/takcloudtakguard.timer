@@ -1,0 +1,10 @@
+[Unit]
+Description=Run CloudTAK guard every 1 minute
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1min
+Unit=takcloudtakguard.service
+
+[Install]
+WantedBy=timers.target

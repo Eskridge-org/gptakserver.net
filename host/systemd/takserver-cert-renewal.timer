@@ -1,0 +1,10 @@
+[Unit]
+Description=TAK Server Certificate Renewal Timer
+Requires=takserver-cert-renewal.service
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

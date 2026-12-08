@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog TAK client gate stale sweep (console startup)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-client-gate.sh sweep

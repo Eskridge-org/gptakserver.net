@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK Client Session Visibility Monitor (invisible / groupless sessions)
+After=network.target takserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-session-watch.sh

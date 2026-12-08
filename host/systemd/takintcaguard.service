@@ -1,0 +1,6 @@
+[Unit]
+Description=TAK Intermediate CA Expiry Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-intca-watch.sh

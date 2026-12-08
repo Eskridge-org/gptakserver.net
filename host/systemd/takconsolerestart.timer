@@ -1,0 +1,10 @@
+[Unit]
+Description=Restart infra-TAK console daily at 04:00 (recover wedged worker, load pulled code)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=1800
+Unit=takconsolerestart.service
+
+[Install]
+WantedBy=timers.target

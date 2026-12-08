@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK CoT DB size monitor every 6 hours
+
+[Timer]
+OnBootSec=30min
+OnUnitActiveSec=6h
+Unit=takcotdbguard.service
+
+[Install]
+WantedBy=timers.target

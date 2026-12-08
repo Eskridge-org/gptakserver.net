@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK DB monitor every 5 minutes
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=5min
+Unit=takdbguard.service
+
+[Install]
+WantedBy=timers.target

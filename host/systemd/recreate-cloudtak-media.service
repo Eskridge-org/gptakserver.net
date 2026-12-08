@@ -1,0 +1,6 @@
+[Unit]
+Description=Recreate CloudTAK media on compose network
+[Service]
+Type=oneshot
+TimeoutStartSec=90
+ExecStart=/opt/tak-guarddog/recreate-cloudtak-media.sh

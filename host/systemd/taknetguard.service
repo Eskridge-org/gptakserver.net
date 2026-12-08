@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK Network Monitor
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-network-watch.sh

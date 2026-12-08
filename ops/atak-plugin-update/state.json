@@ -1,0 +1,456 @@
+{
+  "sources": {
+    "htcommander": {
+      "tag": "v0.1.97",
+      "asset": "HTCommander.apk",
+      "package": "com.meshcentral.htcommander",
+      "version": "0.1.97",
+      "sha256": "0a6e4f6326b636d4bea43efc26a82b73f7cb9b5e0c68709609044706be97c60c",
+      "assets": [
+        {
+          "name": "HTCommander.apk",
+          "sha256": "0a6e4f6326b636d4bea43efc26a82b73f7cb9b5e0c68709609044706be97c60c",
+          "package": "com.meshcentral.htcommander",
+          "version": "0.1.97",
+          "tak": ""
+        }
+      ]
+    },
+    "tak-uv-pro": {
+      "tag": "v2.0.19",
+      "asset": "uvpro-tpc-2.0.19-5.6.0.apk",
+      "package": "com.uvpro.plugin",
+      "version": "2.0.19",
+      "sha256": "d78484d1f5bada63712f34c1f9affd3096da121ed186cee7513ba1327988ebef",
+      "assets": [
+        {
+          "name": "uvpro-tpc-2.0.19-5.6.0.apk",
+          "sha256": "d78484d1f5bada63712f34c1f9affd3096da121ed186cee7513ba1327988ebef",
+          "package": "com.uvpro.plugin",
+          "version": "2.0.19",
+          "tak": ""
+        }
+      ]
+    },
+    "takwerx-market": {
+      "tag": "v1.8",
+      "asset": "ATAK-Plugin-TakwerxMarket-1.8--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.takwerxmarket.plugin",
+      "version": "1.8",
+      "sha256": "30d4045c4ce43bfaf55fab92ad100130a95447e15ea974e0ee533ee9f8da8895",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-TakwerxMarket-1.8--5.6.0-civ-release.apk",
+          "sha256": "30d4045c4ce43bfaf55fab92ad100130a95447e15ea974e0ee533ee9f8da8895",
+          "package": "com.atakmap.android.takwerxmarket.plugin",
+          "version": "1.8",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-TakwerxMarket-1.8--5.7.0-civ-release.apk",
+          "sha256": "fae8a7b0b58d10040b6246b7606ba68285bab012263cb4544b3a55af8a59face",
+          "package": "com.atakmap.android.takwerxmarket.plugin",
+          "version": "1.8",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-TakwerxMarket-1.8--5.8.0-civ-release.apk",
+          "sha256": "60c18ab6213bb2c28b4bb07b442cc1e9ad441888724735179d0f9ed6dd87c08f",
+          "package": "com.atakmap.android.takwerxmarket.plugin",
+          "version": "1.8",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-map-depot": {
+      "tag": "v1.16",
+      "asset": "ATAK-Plugin-MapDepot-1.16--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.mapdepot.plugin",
+      "version": "1.16",
+      "sha256": "592a3ff3ba364c652da7db5b2414195fc6f717a8b045038a7deb724891bad520",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-MapDepot-1.16--5.6.0-civ-release.apk",
+          "sha256": "592a3ff3ba364c652da7db5b2414195fc6f717a8b045038a7deb724891bad520",
+          "package": "com.atakmap.android.mapdepot.plugin",
+          "version": "1.16",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-MapDepot-1.16--5.7.0-civ-release.apk",
+          "sha256": "270151334ae0b944186d7d864f54f8591435c9a9ef6d2954a41fa66240f68e16",
+          "package": "com.atakmap.android.mapdepot.plugin",
+          "version": "1.16",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-MapDepot-1.16--5.8.0-civ-release.apk",
+          "sha256": "7d56f3b959ba3136ec6f8da692077b636bcc19c930f686dbc1fc6d44afb81b22",
+          "package": "com.atakmap.android.mapdepot.plugin",
+          "version": "1.16",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-dozer-country": {
+      "tag": "v0.8",
+      "asset": "ATAK-Plugin-DozerCountry-0.8--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.dozercountry.plugin",
+      "version": "0.8",
+      "sha256": "167bc29e89c8f42a59e363091325cfd983d9bb075fe804b9f6717b9081bab110",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-DozerCountry-0.8--5.6.0-civ-release.apk",
+          "sha256": "167bc29e89c8f42a59e363091325cfd983d9bb075fe804b9f6717b9081bab110",
+          "package": "com.atakmap.android.dozercountry.plugin",
+          "version": "0.8",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-DozerCountry-0.8--5.7.0-civ-release.apk",
+          "sha256": "84e878ac186104041ea90e14703751ffb59dde0619128f87d64f37412da32833",
+          "package": "com.atakmap.android.dozercountry.plugin",
+          "version": "0.8",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-DozerCountry-0.8--5.8.0-civ-release.apk",
+          "sha256": "3176b0247d3d4aea1fa862ad51f2d36175491dddfe42c7202de808be63a76280",
+          "package": "com.atakmap.android.dozercountry.plugin",
+          "version": "0.8",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-plss-grid": {
+      "tag": "v0.8",
+      "asset": "ATAK-Plugin-PLSS-0.8--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.plss.plugin",
+      "version": "0.8",
+      "sha256": "55d3c944c56f7ef8c2f6874a7782deabf54b61cc7e7ea7b219dd3330d8fb967a",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-PLSS-0.8--5.6.0-civ-release.apk",
+          "sha256": "55d3c944c56f7ef8c2f6874a7782deabf54b61cc7e7ea7b219dd3330d8fb967a",
+          "package": "com.atakmap.android.plss.plugin",
+          "version": "0.8",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-PLSS-0.8--5.7.0-civ-release.apk",
+          "sha256": "3937f096e3410a6f5ed93939897501263ecbbeaf417a39ee9d2374bd42c77613",
+          "package": "com.atakmap.android.plss.plugin",
+          "version": "0.8",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-PLSS-0.8--5.8.0-civ-release.apk",
+          "sha256": "30596afc8be3b8dd45d7c6b2006162963b817f74546d32e61f40627ce7068728",
+          "package": "com.atakmap.android.plss.plugin",
+          "version": "0.8",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-cam-depot": {
+      "tag": "v1.9",
+      "asset": "ATAK-Plugin-CamDepot-1.9--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.camdepot.plugin",
+      "version": "1.9",
+      "sha256": "06b6a5f255b840916c6bdb11bca60ab37f779da2d5c89c5dbd4ae41983ee4f18",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-CamDepot-1.9--5.6.0-civ-release.apk",
+          "sha256": "06b6a5f255b840916c6bdb11bca60ab37f779da2d5c89c5dbd4ae41983ee4f18",
+          "package": "com.atakmap.android.camdepot.plugin",
+          "version": "1.9",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-CamDepot-1.9--5.7.0-civ-release.apk",
+          "sha256": "4ac78e4a77b6080666eb372398f7df6bf5c7212dc6f8145b036dd5a150777665",
+          "package": "com.atakmap.android.camdepot.plugin",
+          "version": "1.9",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-CamDepot-1.9--5.8.0-civ-release.apk",
+          "sha256": "8cd59afb7027b190a03a700a026f94e3e090e381c4a727a30c2951977768088f",
+          "package": "com.atakmap.android.camdepot.plugin",
+          "version": "1.9",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-comms": {
+      "tag": "v0.10",
+      "asset": "ATAK-Plugin-Comms-0.10--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.comms.plugin",
+      "version": "0.10",
+      "sha256": "c643b476b6136c0dd0860d1aa5f19bfae9e61a6e2b430548c0be11718877a573",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-Comms-0.10--5.6.0-civ-release.apk",
+          "sha256": "c643b476b6136c0dd0860d1aa5f19bfae9e61a6e2b430548c0be11718877a573",
+          "package": "com.atakmap.android.comms.plugin",
+          "version": "0.10",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Comms-0.10--5.7.0-civ-release.apk",
+          "sha256": "b1079e794d3105060a2461daf1ba9854a438199449ead03b775dd4b11dd0ff68",
+          "package": "com.atakmap.android.comms.plugin",
+          "version": "0.10",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Comms-0.10--5.8.0-civ-release.apk",
+          "sha256": "d757ed548f78cd6607cdc611fe46fdd25066ae7b62fe0ead00a4681f6d455156",
+          "package": "com.atakmap.android.comms.plugin",
+          "version": "0.10",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-fobs": {
+      "tag": "v0.7",
+      "asset": "ATAK-Plugin-FOBS-0.7--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.fobs.plugin",
+      "version": "0.7",
+      "sha256": "06655a7233ffd12ecfa02f79a7a0598c34a98c49a676fdb3b3af0ad66ee6ac91",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-FOBS-0.7--5.6.0-civ-release.apk",
+          "sha256": "06655a7233ffd12ecfa02f79a7a0598c34a98c49a676fdb3b3af0ad66ee6ac91",
+          "package": "com.atakmap.android.fobs.plugin",
+          "version": "0.7",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-FOBS-0.7--5.7.0-civ-release.apk",
+          "sha256": "cfc9bcd32b492ba674e19166d5641116450737797c38bf5976cadfd100666989",
+          "package": "com.atakmap.android.fobs.plugin",
+          "version": "0.7",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-FOBS-0.7--5.8.0-civ-release.apk",
+          "sha256": "0ebb1affaea45ae2c035c56102dc886a23898b99b72b8fbea6646b56df19e3c2",
+          "package": "com.atakmap.android.fobs.plugin",
+          "version": "0.7",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-evac-zone": {
+      "tag": "v0.7",
+      "asset": "ATAK-Plugin-EvacZone-0.7--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.evaczone.plugin",
+      "version": "0.7",
+      "sha256": "1925d92245193681dbaf2120add9106fea256e5628c80e9cdf72bfeaeaa1f501",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-EvacZone-0.7--5.6.0-civ-release.apk",
+          "sha256": "1925d92245193681dbaf2120add9106fea256e5628c80e9cdf72bfeaeaa1f501",
+          "package": "com.atakmap.android.evaczone.plugin",
+          "version": "0.7",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-EvacZone-0.7--5.7.0-civ-release.apk",
+          "sha256": "a2f8d64c241b0caf6b69be3fb5f6d814e9a1c3cdf7a1044e899beb95699d8234",
+          "package": "com.atakmap.android.evaczone.plugin",
+          "version": "0.7",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-EvacZone-0.7--5.8.0-civ-release.apk",
+          "sha256": "279b4bd91c1cd8c5606d0873cfcb052fa352589c46d5bb31f9b4ff11d20e1d56",
+          "package": "com.atakmap.android.evaczone.plugin",
+          "version": "0.7",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-traffic": {
+      "tag": "v0.9",
+      "asset": "ATAK-Plugin-Traffic-0.9--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.traffic.plugin",
+      "version": "0.9",
+      "sha256": "95cd6d9c34e7b82c2aee594839857b715b7619a06e2657d6321a86aef394eca9",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-Traffic-0.9--5.6.0-civ-release.apk",
+          "sha256": "95cd6d9c34e7b82c2aee594839857b715b7619a06e2657d6321a86aef394eca9",
+          "package": "com.atakmap.android.traffic.plugin",
+          "version": "0.9",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Traffic-0.9--5.7.0-civ-release.apk",
+          "sha256": "387977b7725d15ca2ac7d608f982f4937e9e79bbf515fb67bd246331ec86eb85",
+          "package": "com.atakmap.android.traffic.plugin",
+          "version": "0.9",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Traffic-0.9--5.8.0-civ-release.apk",
+          "sha256": "55fc11e9bb62b7558acf6e8598690c59642364103cb6ea806fc06ab47182a981",
+          "package": "com.atakmap.android.traffic.plugin",
+          "version": "0.9",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-feature-layer": {
+      "tag": "v0.18",
+      "asset": "ATAK-Plugin-FeatureLayer-0.18--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.featurelayer.plugin",
+      "version": "0.18",
+      "sha256": "70989f6d5e8196c75509dcecc245c2d4ddb5fd4312a1cde71bf722e2245e3a5d",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-FeatureLayer-0.18--5.6.0-civ-release.apk",
+          "sha256": "70989f6d5e8196c75509dcecc245c2d4ddb5fd4312a1cde71bf722e2245e3a5d",
+          "package": "com.atakmap.android.featurelayer.plugin",
+          "version": "0.18",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-FeatureLayer-0.18--5.7.0-civ-release.apk",
+          "sha256": "7e5637bfacdc9211573a54ac1e7deafbeda055d92786d356d740d8d829df47ac",
+          "package": "com.atakmap.android.featurelayer.plugin",
+          "version": "0.18",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-FeatureLayer-0.18--5.8.0-civ-release.apk",
+          "sha256": "804f571830c50a4f4de152b759516440d519e2fcb2496bc4df5bb95955a9d8fb",
+          "package": "com.atakmap.android.featurelayer.plugin",
+          "version": "0.18",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-atmosphere": {
+      "tag": "v0.24",
+      "asset": "ATAK-Plugin-Atmosphere-0.24--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.atmosphere.plugin",
+      "version": "0.24",
+      "sha256": "5297ccf5deba6517994e9e026f01bbff8fba83e441ae943b20081e508c52992f",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-Atmosphere-0.24--5.6.0-civ-release.apk",
+          "sha256": "5297ccf5deba6517994e9e026f01bbff8fba83e441ae943b20081e508c52992f",
+          "package": "com.atakmap.android.atmosphere.plugin",
+          "version": "0.24",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Atmosphere-0.24--5.7.0-civ-release.apk",
+          "sha256": "c96e715f162ef7dcc809fbd35ebab360d57dadfc71a00fd99d0b222cb8bd5111",
+          "package": "com.atakmap.android.atmosphere.plugin",
+          "version": "0.24",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Atmosphere-0.24--5.8.0-civ-release.apk",
+          "sha256": "25eefd5f7859d0bbd39549e3cf74656203c4188062645288cc99aef3f4ca0f58",
+          "package": "com.atakmap.android.atmosphere.plugin",
+          "version": "0.24",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-cursorwerx": {
+      "tag": "v0.5",
+      "asset": "ATAK-Plugin-Cursorwerx-0.5--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.cursorwerx.plugin",
+      "version": "0.5",
+      "sha256": "39c9320ca0d5fc2856ab92eea12f52774944e205a05763b5c0846ded4259d42d",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-Cursorwerx-0.5--5.6.0-civ-release.apk",
+          "sha256": "39c9320ca0d5fc2856ab92eea12f52774944e205a05763b5c0846ded4259d42d",
+          "package": "com.atakmap.android.cursorwerx.plugin",
+          "version": "0.5",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Cursorwerx-0.5--5.7.0-civ-release.apk",
+          "sha256": "6d362b19b553851bba242343cf212c3d8929be1182665b385de41fb9d689e164",
+          "package": "com.atakmap.android.cursorwerx.plugin",
+          "version": "0.5",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-Cursorwerx-0.5--5.8.0-civ-release.apk",
+          "sha256": "aaaf983ef97cffae34f85c2f5da05f37c519a085155a840656f71766d57cf80c",
+          "package": "com.atakmap.android.cursorwerx.plugin",
+          "version": "0.5",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-ipaws": {
+      "tag": "v0.6",
+      "asset": "ATAK-Plugin-IPAWS-0.6--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.ipaws.plugin",
+      "version": "0.6",
+      "sha256": "0ef4cb38b32c90ab1d83244927145976c43ce963aef7832957b83850ba694da3",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-IPAWS-0.6--5.6.0-civ-release.apk",
+          "sha256": "0ef4cb38b32c90ab1d83244927145976c43ce963aef7832957b83850ba694da3",
+          "package": "com.atakmap.android.ipaws.plugin",
+          "version": "0.6",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-IPAWS-0.6--5.7.0-civ-release.apk",
+          "sha256": "1998d795c6e186c035e02645399b9dffb02c6305cfcb1aa6bcfc2cd0c47b7383",
+          "package": "com.atakmap.android.ipaws.plugin",
+          "version": "0.6",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-IPAWS-0.6--5.8.0-civ-release.apk",
+          "sha256": "c317aa2555aef04e23e78077f61cb1070b02d32151a8cd7e45359712f4de7c3b",
+          "package": "com.atakmap.android.ipaws.plugin",
+          "version": "0.6",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    },
+    "takwerx-signal-df": {
+      "tag": "v0.3",
+      "asset": "ATAK-Plugin-SignalDF-0.3--5.6.0-civ-release.apk",
+      "package": "com.atakmap.android.signaldf.plugin",
+      "version": "0.3",
+      "sha256": "c4bd1f77629cfa579916bc0d3d0ac8bc87a0c9fbbeb1b9ec8fd0b35cad7675d0",
+      "assets": [
+        {
+          "name": "ATAK-Plugin-SignalDF-0.3--5.6.0-civ-release.apk",
+          "sha256": "c4bd1f77629cfa579916bc0d3d0ac8bc87a0c9fbbeb1b9ec8fd0b35cad7675d0",
+          "package": "com.atakmap.android.signaldf.plugin",
+          "version": "0.3",
+          "tak": "com.atakmap.app@5.6.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-SignalDF-0.3--5.7.0-civ-release.apk",
+          "sha256": "a104d2df8b8d8b4f474e9d5db061f947bf67429a648c40f5999255c3e94be21c",
+          "package": "com.atakmap.android.signaldf.plugin",
+          "version": "0.3",
+          "tak": "com.atakmap.app@5.7.0.CIV"
+        },
+        {
+          "name": "ATAK-Plugin-SignalDF-0.3--5.8.0-civ-release.apk",
+          "sha256": "2f8f79ae8fb3bf677c41fa42ce715b60661694c74e498879990fc42a6f1dbf14",
+          "package": "com.atakmap.android.signaldf.plugin",
+          "version": "0.3",
+          "tak": "com.atakmap.app@5.8.0.CIV"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK 8089 Health Guard Dog
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-8089-watch.sh

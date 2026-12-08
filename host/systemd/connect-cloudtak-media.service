@@ -1,0 +1,6 @@
+[Unit]
+Description=Connect CloudTAK media to compose network only
+[Service]
+Type=oneshot
+TimeoutStartSec=60
+ExecStart=/opt/tak-guarddog/connect-media.sh

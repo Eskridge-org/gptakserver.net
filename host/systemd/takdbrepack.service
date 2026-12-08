@@ -1,0 +1,8 @@
+[Unit]
+Description=Guard Dog Online DB Repack (pg_repack)
+After=postgresql.service postgresql-18.service postgresql-15.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=3600
+ExecStart=/opt/tak-guarddog/tak-db-repack.sh

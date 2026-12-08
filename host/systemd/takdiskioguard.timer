@@ -1,0 +1,10 @@
+[Unit]
+Description=Run disk I/O benchmark every 15 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=15min
+Unit=takdiskioguard.service
+
+[Install]
+WantedBy=timers.target

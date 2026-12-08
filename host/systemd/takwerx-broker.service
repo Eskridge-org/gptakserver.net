@@ -1,0 +1,14 @@
+[Unit]
+Description=infra-TAK privileged broker (least-privilege console mediation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I /usr/local/lib/infratak-broker/current/broker/takwerx_broker.py serve
+Restart=always
+RestartSec=2
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

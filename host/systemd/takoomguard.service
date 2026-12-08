@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK OOM Guard Dog
+After=takserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-oom-watch.sh

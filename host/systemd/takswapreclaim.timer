@@ -1,0 +1,10 @@
+[Unit]
+Description=Run swap reclaim every 10 minutes
+
+[Timer]
+OnBootSec=12min
+OnUnitActiveSec=10min
+Unit=takswapreclaim.service
+
+[Install]
+WantedBy=timers.target

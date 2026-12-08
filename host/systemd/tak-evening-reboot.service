@@ -1,0 +1,6 @@
+[Unit]
+Description=One-shot evening reboot to prove TAK/LDAP boot path
+[Service]
+Type=oneshot
+ExecStart=/bin/sleep 25
+ExecStart=/sbin/reboot

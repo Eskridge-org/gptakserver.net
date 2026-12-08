@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Configuration xmlns="http://bbn.com/marti/xml/config">
+    <network multicastTTL="5" serverId="fdb80de886534f51be3ca4704cb0c6b9" version="5.8-RELEASE-105-HEAD">
+        <input _name="stdssl" protocol="tls" port="8089" coreVersion="2"/>
+        <input _name="quic" protocol="quic" port="8090"/>
+        <input auth="x509" _name="pulsecot" protocol="tls" port="8020" coreVersion="2"/>
+        <connector port="8443" _name="https"/>
+        <connector port="8444" useFederationTruststore="true" _name="fed_https"/>
+        <connector port="8446" clientAuth="false" _name="LetsEncrypt" keystore="JKS" keystoreFile="certs/files/takserver-le.jks" keystorePass="REDACTED" enableAdminUI="true" enableWebtak="true" enableNonAdminUI="false"/>
+        <announce/>
+    </network>
+    <auth default="ldap" x509groups="true" x509addAnonymous="false" x509useGroupCache="true" x509useGroupCacheDefaultActive="true" x509useGroupCacheRequiresExtKeyUsage="false" x509checkRevocation="true">
+        <ldap url="ldap://127.0.0.1:389" userstring="cn={username},ou=users,dc=takldap" updateinterval="30000" groupprefix="cn=tak_" groupNameExtractorRegex="cn=tak_(.*?)(?:,|$)" serviceAccountDN="cn=adm_ldapservice,ou=users,dc=takldap" serviceAccountCredential="REDACTED" groupBaseRDN="ou=groups,dc=takldap" userBaseRDN="ou=users,dc=takldap" enableConnectionPool="true" dnAttributeName="DN" nameAttr="CN" adminGroup="ROLE_ADMIN"/>
+        <File location="UserAuthenticationFile.xml"/>
+    </auth>
+    <submission ignoreStaleMessages="false" validateXml="false"/>
+    <subscription reloadPersistent="false"/>
+    <repository enable="true" numDbConnections="200" primaryKeyBatchSize="500" insertionBatchSize="500">
+        <connection url="jdbc:postgresql://127.0.0.1:5432/cot" username="martiuser" password="REDACTED"/>
+    </repository>
+    <repeater enable="true" periodMillis="3000" staleDelayMillis="15000">
+        <repeatableType initiate-test="/event/detail/emergency[@type='911 Alert']" cancel-test="/event/detail/emergency[@cancel='true']" _name="911"/>
+        <repeatableType initiate-test="/event/detail/emergency[@type='Ring The Bell']" cancel-test="/event/detail/emergency[@cancel='true']" _name="RingTheBell"/>
+        <repeatableType initiate-test="/event/detail/emergency[@type='Geo-fence Breached']" cancel-test="/event/detail/emergency[@cancel='true']" _name="GeoFenceBreach"/>
+        <repeatableType initiate-test="/event/detail/emergency[@type='Troops In Contact']" cancel-test="/event/detail/emergency[@cancel='true']" _name="TroopsInContact"/>
+    </repeater>
+    <filter>
+        <thumbnail/>
+        <urladd host="http://127.0.1.1:8080"/>
+        <flowtag enable="true" text=""/>
+        <streamingbroker enable="true"/>
+        <scrubber enable="false" action="overwrite"/>
+        <qos>
+            <deliveryRateLimiter enabled="true">
+                <rateLimitRule clientThresholdCount="500" reportingRateLimitSeconds="200"/>
+                <rateLimitRule clientThresholdCount="1000" reportingRateLimitSeconds="300"/>
+                <rateLimitRule clientThresholdCount="2000" reportingRateLimitSeconds="400"/>
+                <rateLimitRule clientThresholdCount="5000" reportingRateLimitSeconds="800"/>
+                <rateLimitRule clientThresholdCount="10000" reportingRateLimitSeconds="1200"/>
+            </deliveryRateLimiter>
+            <readRateLimiter enabled="false">
+                <rateLimitRule clientThresholdCount="500" reportingRateLimitSeconds="200"/>
+                <rateLimitRule clientThresholdCount="1000" reportingRateLimitSeconds="300"/>
+                <rateLimitRule clientThresholdCount="2000" reportingRateLimitSeconds="400"/>
+                <rateLimitRule clientThresholdCount="5000" reportingRateLimitSeconds="800"/>
+                <rateLimitRule clientThresholdCount="10000" reportingRateLimitSeconds="1200"/>
+            </readRateLimiter>
+            <dosRateLimiter enabled="false" intervalSeconds="60">
+                <dosLimitRule clientThresholdCount="1" messageLimitPerInterval="60"/>
+            </dosRateLimiter>
+        </qos>
+    </filter>
+    <buffer>
+        <queue>
+            <priority/>
+        </queue>
+        <latestSA enable="true"/>
+    </buffer>
+    <dissemination smartRetry="false"/>
+    <certificateSigning CA="TAKServer">
+        <certificateConfig>
+            <nameEntries>
+                <nameEntry name="O" value="ESKRIDGE.ORG"/>
+                <nameEntry name="OU" value="IT"/>
+            </nameEntries>
+        </certificateConfig>
+        <TAKServerCAConfig keystore="JKS" keystoreFile="certs/files/GPTAKSERVER-INTERMEDIATE-signing.jks" keystorePass="REDACTED" validityDays="730" signatureAlg="SHA256WithRSA"/>
+    </certificateSigning>
+    <security>
+        <tls keystore="JKS" keystoreFile="certs/files/takserver.jks" keystorePass="REDACTED" truststore="JKS" truststoreFile="certs/files/truststore-GPTAKSERVER-INTERMEDIATE.jks" truststorePass="REDACTED" context="TLSv1.2" keymanager="SunX509"/>
+    </security>
+    <federation missionFederationDisruptionToleranceRecencySeconds="43200">
+        <federation-server port="9000" v1enabled="false" v2port="9001" v2enabled="true" webBaseUrl="https://127.0.1.1:8443/Marti">
+            <tls keystore="JKS" keystoreFile="certs/files/takserver.jks" keystorePass="REDACTED" truststore="JKS" truststoreFile="certs/files/fed-truststore.jks" truststorePass="REDACTED" context="TLSv1.2" keymanager="SunX509"/>
+            <v1Tls tlsVersion="TLSv1.2"/>
+            <v1Tls tlsVersion="TLSv1.3"/>
+            <federation-token-authentication enabled="false" tls="true" port="9002"/>
+        </federation-server>
+        <fileFilter>
+            <fileExtension>pref</fileExtension>
+        </fileFilter>
+    </federation>
+    <plugins/>
+    <cluster/>
+    <vbm enabled="false"/>
+</Configuration>

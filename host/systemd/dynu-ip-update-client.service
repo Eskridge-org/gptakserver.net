@@ -1,0 +1,10 @@
+[Unit]
+Description=Dynu IP Update Client
+After=network.target auditd.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/Dynu.Core.Service
+
+[Install]
+WantedBy=multi-user.target

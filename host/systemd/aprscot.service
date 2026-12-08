@@ -1,0 +1,17 @@
+[Unit]
+Description=APRSCOT - APRS to TAK Gateway
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=dad
+Group=dad
+WorkingDirectory=/opt/aprscot
+ExecStart=/opt/aprscot/venv/bin/aprscot -c /etc/aprscot/config.ini
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

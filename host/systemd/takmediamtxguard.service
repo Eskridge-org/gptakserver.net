@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog MediaMTX Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-mediamtx-watch.sh

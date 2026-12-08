@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog TAK Portal Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-takportal-watch.sh

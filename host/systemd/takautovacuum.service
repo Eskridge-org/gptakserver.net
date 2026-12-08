@@ -1,0 +1,7 @@
+[Unit]
+Description=Guard Dog Smart Auto-VACUUM
+After=postgresql.service postgresql-18.service postgresql-15.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-auto-vacuum.sh

@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog CloudTAK Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-cloudtak-watch.sh

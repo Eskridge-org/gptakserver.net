@@ -1,0 +1,9 @@
+[Unit]
+Description=Retry CloudTAK media every 2 minutes until up
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+AccuracySec=15s
+Unit=takmediaretry.service
+[Install]
+WantedBy=timers.target

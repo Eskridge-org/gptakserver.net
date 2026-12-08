@@ -1,0 +1,10 @@
+[Unit]
+Description=Run smart auto-VACUUM daily at 3am
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+Unit=takautovacuum.service
+
+[Install]
+WantedBy=timers.target

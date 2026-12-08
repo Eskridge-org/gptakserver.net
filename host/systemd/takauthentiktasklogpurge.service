@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog Authentik Task Log Purge
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-authentik-tasklog-purge.sh

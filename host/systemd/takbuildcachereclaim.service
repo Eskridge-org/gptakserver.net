@@ -1,0 +1,7 @@
+[Unit]
+Description=Guard Dog Docker build-cache reclaim (disk-capacity hygiene)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-buildcache-reclaim.sh

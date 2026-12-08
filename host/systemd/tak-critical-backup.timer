@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly critical backup to /data (02:30 local)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

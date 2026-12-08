@@ -1,0 +1,6 @@
+[Unit]
+Description=infra-TAK fail2ban and login watch (mails only when a person is needed)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/infratak-f2b-watch --watch

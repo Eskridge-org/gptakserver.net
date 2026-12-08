@@ -1,0 +1,14 @@
+[Unit]
+Description=Guard Dog early boot heal (plymouth leftover, bak LDAP, Created leftovers)
+After=docker.service
+Before=tak-post-start.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=120
+ExecStart=/opt/tak-guarddog/tak-boot-heal.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK CoT Database Size Monitor
+After=postgresql.service postgresql-18.service postgresql-15.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-cotdb-watch.sh

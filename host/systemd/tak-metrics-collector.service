@@ -1,0 +1,12 @@
+[Unit]
+Description=Guard Dog Network/Fanout Metrics Collector
+After=network.target takserver.service docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/tak-guarddog/tak-metrics-collector.py
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

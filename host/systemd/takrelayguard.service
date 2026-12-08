@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK Relay Tunnel Monitor (connectivity anchor)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-relay-watch.sh

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK cert monitor daily
+
+[Timer]
+OnBootSec=1h
+OnUnitActiveSec=1d
+Unit=takcertguard.service
+
+[Install]
+WantedBy=timers.target

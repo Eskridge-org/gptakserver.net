@@ -1,0 +1,10 @@
+[Unit]
+Description=Run MediaMTX guard every 1 minute
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1min
+Unit=takmediamtxguard.service
+
+[Install]
+WantedBy=timers.target

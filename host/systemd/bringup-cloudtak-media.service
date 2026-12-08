@@ -1,0 +1,6 @@
+[Unit]
+Description=Bring up CloudTAK media on compose network
+[Service]
+Type=oneshot
+TimeoutStartSec=180
+ExecStart=/opt/tak-guarddog/bringup-cloudtak-media.sh

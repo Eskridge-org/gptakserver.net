@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the infra-TAK fail2ban and login watch every 5 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=infratak-f2b-watch.service
+
+[Install]
+WantedBy=timers.target

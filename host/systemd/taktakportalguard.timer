@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK Portal guard every 1 minute
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1min
+Unit=taktakportalguard.service
+
+[Install]
+WantedBy=timers.target

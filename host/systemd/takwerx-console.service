@@ -1,0 +1,21 @@
+[Unit]
+Description=infra-TAK - Team Awareness Kit Infrastructure Platform
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=takwerx
+Group=takwerx
+ExecStartPre=-/opt/infratak/.venv/bin/python3 /opt/infratak/selfheal_ip.py
+ExecStart=/opt/infratak/.venv/bin/gunicorn --bind 0.0.0.0:5001 --workers 1 --threads 8 --timeout 300 --graceful-timeout 30 --certfile=/opt/infratak/.config/ssl/console.crt --keyfile=/opt/infratak/.config/ssl/console.key app:app
+WorkingDirectory=/opt/infratak
+Restart=always
+RestartSec=5
+RuntimeMaxSec=24h
+Environment=PYTHONUNBUFFERED=1
+Environment=CONFIG_DIR=/opt/infratak/.config
+Environment=HOME=/home/takwerx
+
+[Install]
+WantedBy=multi-user.target

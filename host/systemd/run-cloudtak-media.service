@@ -1,0 +1,6 @@
+[Unit]
+Description=Run CloudTAK media container on compose network
+[Service]
+Type=oneshot
+TimeoutStartSec=60
+ExecStart=/opt/tak-guarddog/run-cloudtak-media.sh

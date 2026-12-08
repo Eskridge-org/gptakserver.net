@@ -1,0 +1,6 @@
+[Unit]
+Description=Retry CloudTAK media compose until the container exists
+[Service]
+Type=oneshot
+TimeoutStartSec=40
+ExecStart=/opt/tak-guarddog/tak-media-retry.sh

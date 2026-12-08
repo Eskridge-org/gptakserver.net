@@ -1,0 +1,12 @@
+[Unit]
+Description=Critical TAK + Nextcloud backup to /data RAID
+After=local-fs.target postgresql.service docker.service
+RequiresMountsFor=/data
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-backup/backup-critical.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=6h

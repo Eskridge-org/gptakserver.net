@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK Server Process Monitor
+After=network.target takserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-process-watch.sh

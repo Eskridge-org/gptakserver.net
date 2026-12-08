@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Node-RED guard every 1 minute
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1min
+Unit=taknoderedguard.service
+
+[Install]
+WantedBy=timers.target

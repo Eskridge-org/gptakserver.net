@@ -1,0 +1,7 @@
+# infra-TAK total heap: 20g
+# Proportional split across TAK Server processes (same ratios as setenv.sh defaults)
+export CONFIG_MAX_HEAP=1417
+export API_MAX_HEAP=7876
+export MESSAGING_MAX_HEAP=7876
+export PLUGIN_MANAGER_MAX_HEAP=1654
+export RETENTION_MAX_HEAP=1654

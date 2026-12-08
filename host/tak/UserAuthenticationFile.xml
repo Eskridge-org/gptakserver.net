@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<UserAuthenticationFile xmlns="http://bbn.com/marti/xml/bindings">
+    <User identifier="admin" fingerprint="A1:54:E1:CB:08:04:34:5C:8D:06:8F:46:E3:C9:1A:82:AC:6C:B0:2E:8B:D7:61:A0:DB:32:83:18:9C:B5:25:B2" passwordHashed="REDACTED" role="ROLE_ADMIN">
+        <groupList>APRS</groupList>
+        <groupList>APRS-MeshCore</groupList>
+        <groupList>BEACONS</groupList>
+        <groupList>CAMERAS</groupList>
+        <groupList>CERT</groupList>
+        <groupList>Common</groupList>
+        <groupList>Community</groupList>
+        <groupList>E2E</groupList>
+        <groupList>FCL Main</groupList>
+        <groupList>GIS</groupList>
+        <groupList>GMRS</groupList>
+        <groupList>HAM</groupList>
+        <groupList>LIGHTNING</groupList>
+        <groupList>MESH</groupList>
+        <groupList>OPS</groupList>
+        <groupList>OUTAGES</groupList>
+        <groupList>PULSE</groupList>
+        <groupList>RIVERS</groupList>
+        <groupList>__ANON__</groupList>
+        <groupList>cameras</groupList>
+    </User>
+    <User identifier="BryanNB7N" fingerprint="FE:5B:68:6E:46:3E:63:0D:40:2B:5D:EB:DD:5E:CA:B4:9D:1D:4E:40:A2:BC:BD:23:D6:B4:BF:8B:85:05:29:D7" passwordHashed="REDACTED">
+        <groupList>OPS</groupList>
+        <groupList>BEACONS</groupList>
+        <groupList>CAMERAS</groupList>
+        <groupList>GMRS</groupList>
+        <groupList>LIGHTNING</groupList>
+        <groupList>MESH</groupList>
+        <groupList>APRS</groupList>
+        <groupList>OUTAGES</groupList>
+        <groupList>HAM</groupList>
+        <groupList>PULSE</groupList>
+        <groupList>CERT</groupList>
+        <groupList>Community</groupList>
+        <groupList>RIVERS</groupList>
+    </User>
+    <User identifier="WaltKC7HEX" fingerprint="CE:98:E4:01:D6:DD:78:8E:D0:E7:64:34:DD:7F:7B:BA:A0:94:5B:A6:60:59:84:7E:D0:2C:E0:58:E4:5D:A8:04" passwordHashed="REDACTED">
+        <groupList>OPS</groupList>
+        <groupList>BEACONS</groupList>
+        <groupList>CAMERAS</groupList>
+        <groupList>GMRS</groupList>
+        <groupList>LIGHTNING</groupList>
+        <groupList>MESH</groupList>
+        <groupList>APRS</groupList>
+        <groupList>OUTAGES</groupList>
+        <groupList>HAM</groupList>
+        <groupList>PULSE</groupList>
+        <groupList>CERT</groupList>
+        <groupList>Community</groupList>
+        <groupList>RIVERS</groupList>
+    </User>
+    <User identifier="NathanKI7EIS" fingerprint="B9:4C:23:DD:82:5A:FC:CA:E1:49:37:96:88:38:C6:02:8A:7D:4D:9D:C8:76:F1:C2:B0:94:F4:D3:6A:6B:7A:84" passwordHashed="REDACTED">
+        <groupList>OPS</groupList>
+        <groupList>BEACONS</groupList>
+        <groupList>CAMERAS</groupList>
+        <groupList>GMRS</groupList>
+        <groupList>LIGHTNING</groupList>
+        <groupList>MESH</groupList>
+        <groupList>APRS</groupList>
+        <groupList>OUTAGES</groupList>
+        <groupList>HAM</groupList>
+        <groupList>PULSE</groupList>
+        <groupList>CERT</groupList>
+        <groupList>Community</groupList>
+        <groupList>RIVERS</groupList>
+    </User>
+    <User identifier="DevinKJ7OES" fingerprint="D5:9F:C3:8F:98:E1:C9:79:04:91:BD:0E:6D:12:B9:53:42:DB:56:57:89:C0:F3:A0:B1:BB:DE:68:D6:15:29:5C" passwordHashed="REDACTED">
+        <groupList>OPS</groupList>
+        <groupList>BEACONS</groupList>
+        <groupList>CAMERAS</groupList>
+        <groupList>GMRS</groupList>
+        <groupList>LIGHTNING</groupList>
+        <groupList>MESH</groupList>
+        <groupList>APRS</groupList>
+        <groupList>OUTAGES</groupList>
+        <groupList>HAM</groupList>
+        <groupList>PULSE</groupList>
+        <groupList>CERT</groupList>
+        <groupList>Community</groupList>
+        <groupList>RIVERS</groupList>
+    </User>
+    <User identifier="adminsoarc" fingerprint="55:A1:B5:8D:C4:1F:18:44:E7:63:A2:2A:BA:07:BC:87:5F:C0:1A:26:93:05:64:0F:DC:C2:26:AB:F0:67:87:78" passwordHashed="REDACTED">
+        <groupList>OPS</groupList>
+        <groupList>BEACONS</groupList>
+        <groupList>CAMERAS</groupList>
+        <groupList>GMRS</groupList>
+        <groupList>LIGHTNING</groupList>
+        <groupList>MESH</groupList>
+        <groupList>APRS</groupList>
+        <groupList>OUTAGES</groupList>
+        <groupList>HAM</groupList>
+        <groupList>PULSE</groupList>
+        <groupList>CERT</groupList>
+        <groupList>Community</groupList>
+        <groupList>RIVERS</groupList>
+    </User>
+    <User identifier="nodered-global-aprscot" fingerprint="98:27:54:1A:5E:A2:73:A8:50:8D:AF:08:A0:E8:B1:8A:D1:B0:8A:D8:1A:F9:07:4C:3D:E5:B2:BF:AA:CC:93:9E" passwordHashed="REDACTED">
+        <groupListIN>APRS</groupListIN>
+    </User>
+    <User identifier="nodered-mesh" fingerprint="58:ED:4A:8A:36:CC:62:DC:91:3C:05:C0:CA:9F:B0:DE:2B:DB:92:53:CD:E1:00:F3:05:FA:79:C2:68:25:66:E9" passwordHashed="REDACTED">
+        <groupListIN>MESH</groupListIN>
+    </User>
+    <User identifier="nodered-pulsecot" fingerprint="07:ED:35:38:90:5D:7F:A9:0B:92:BD:F4:BD:9B:F2:16:75:C2:46:F8:36:F3:EB:02:F4:48:AA:EC:2D:35:D4:54" passwordHashed="REDACTED">
+        <groupListIN>PULSE</groupListIN>
+    </User>
+    <User identifier="nodered-cameras" fingerprint="CC:E7:09:1F:59:62:A3:D7:1C:CA:04:FB:D3:17:4F:C5:11:74:A7:04:00:10:A7:19:E9:3D:45:34:B9:4F:DD:46" passwordHashed="REDACTED">
+        <groupListIN>CAMERAS</groupListIN>
+    </User>
+    <User identifier="nodered-lightning" fingerprint="A8:2E:76:CF:92:DD:4A:0A:98:21:77:35:45:C6:CF:72:85:33:E4:7F:3D:07:6F:F6:16:57:2A:53:59:56:70:4D" passwordHashed="REDACTED">
+        <groupListIN>LIGHTNING</groupListIN>
+    </User>
+    <User identifier="nodered-beacons" fingerprint="19:16:8D:70:2A:BA:8F:AE:31:45:20:5F:E1:92:9B:7A:8C:0C:60:9A:31:85:59:CC:83:4F:DB:78:94:15:2D:4C" passwordHashed="REDACTED">
+        <groupListIN>BEACONS</groupListIN>
+    </User>
+    <User identifier="cloudtak-svc-bootstrap" fingerprint="F4:29:2F:20:1B:10:56:D5:4A:BA:44:85:50:BB:32:29:25:53:AF:C6:B2:0E:B4:85:A1:43:5D:3F:C9:44:E8:27" passwordHashed="REDACTED" role="ROLE_ADMIN">
+        <groupList>APRS</groupList>
+        <groupList>APRS-MeshCore</groupList>
+        <groupList>BEACONS</groupList>
+        <groupList>CAMERAS</groupList>
+        <groupList>CERT</groupList>
+        <groupList>Common</groupList>
+        <groupList>Community</groupList>
+        <groupList>E2E</groupList>
+        <groupList>FCL Main</groupList>
+        <groupList>GIS</groupList>
+        <groupList>GMRS</groupList>
+        <groupList>HAM</groupList>
+        <groupList>LIGHTNING</groupList>
+        <groupList>MESH</groupList>
+        <groupList>OPS</groupList>
+        <groupList>OUTAGES</groupList>
+        <groupList>PULSE</groupList>
+        <groupList>RIVERS</groupList>
+        <groupList>__ANON__</groupList>
+        <groupList>cameras</groupList>
+    </User>
+    <User identifier="nodered-outages" fingerprint="3C:F3:C2:7C:47:E3:B8:F8:9F:30:F1:8A:5E:49:A0:65:A9:31:0B:9E:2A:A9:52:30:00:75:20:34:1D:72:DA:27" passwordHashed="REDACTED">
+        <groupListIN>OUTAGES</groupListIN>
+    </User>
+    <User identifier="nodered-rivers" fingerprint="4A:60:11:EF:69:30:5C:7A:5C:52:4F:8D:01:AB:39:E4:42:61:A8:69:57:57:38:1C:72:E0:9E:DD:22:AE:0A:AD" passwordHashed="REDACTED">
+        <groupListIN>RIVERS</groupListIN>
+    </User>
+</UserAuthenticationFile>

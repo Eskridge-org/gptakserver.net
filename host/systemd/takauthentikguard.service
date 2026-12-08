@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog Authentik Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-authentik-watch.sh

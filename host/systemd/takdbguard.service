@@ -1,0 +1,6 @@
+[Unit]
+Description=TAK PostgreSQL Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-db-watch.sh

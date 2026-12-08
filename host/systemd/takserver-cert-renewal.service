@@ -1,0 +1,7 @@
+[Unit]
+Description=TAK Server Let's Encrypt Certificate Renewal
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/takserver-renew-letsencrypt.sh

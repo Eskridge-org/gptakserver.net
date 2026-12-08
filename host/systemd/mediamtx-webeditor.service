@@ -1,0 +1,24 @@
+[Unit]
+Description=MediaMTX Web Configuration Editor
+After=network.target mediamtx.service
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/python3 /opt/mediamtx-webeditor/ensure_overlay.py
+ExecStart=/usr/bin/python3 /opt/mediamtx-webeditor/mediamtx_config_editor.py
+WorkingDirectory=/opt/mediamtx-webeditor
+Environment=PORT=5080
+Environment=MEDIAMTX_API_URL=http://127.0.0.1:9898
+Environment=LDAP_ENABLED=1
+Environment=AUTHENTIK_API_URL=http://127.0.0.1:9090
+Environment=INFRATAK_TRUSTED_PROXIES=127.0.0.1,::1
+Environment=TAKWERX_BROKER_SOCKET=/run/takwerx-broker-mediamtx.sock
+Environment=PYTHONPATH=/opt/mediamtx-webeditor-pylib
+EnvironmentFile=-/usr/local/etc/mediamtx-webeditor.env
+Restart=always
+RestartSec=5
+User=mediamtx
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+{
+  "tag": "v2.3.2",
+  "asset": "atak-maps.zip",
+  "package": "GPTAK_ATAK_Maps.zip",
+  "sha256": "5c04e79ee3df83bb74a1fedb84ecee363b4ab0436f0a71ada2915f4b5441304a",
+  "maps": 39,
+  "overlays": 13,
+  "html_url": "https://github.com/joshuafuller/ATAK-Maps/releases/tag/v2.3.2"
+}

@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog Swap Reclaim (stale-swap hygiene)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-swap-reclaim.sh

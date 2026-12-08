@@ -1,0 +1,10 @@
+[Unit]
+Description=Purge Authentik task logs weekly (Sunday 03:00)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:00:00
+Persistent=true
+Unit=takauthentiktasklogpurge.service
+
+[Install]
+WantedBy=timers.target

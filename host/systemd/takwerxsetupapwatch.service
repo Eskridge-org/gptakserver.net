@@ -1,0 +1,7 @@
+[Unit]
+Description=infra-TAK Setup AP auto-trigger watcher
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-setup-ap-watch.sh

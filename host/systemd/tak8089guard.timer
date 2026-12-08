@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK 8089 guard dog every 1 minute
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=1min
+Unit=tak8089guard.service
+
+[Install]
+WantedBy=timers.target

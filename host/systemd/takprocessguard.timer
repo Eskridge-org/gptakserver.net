@@ -1,0 +1,11 @@
+[Unit]
+Description=TAK Server Process Monitor Timer
+Requires=takprocessguard.service
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=1min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

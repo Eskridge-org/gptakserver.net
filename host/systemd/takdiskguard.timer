@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TAK disk monitor every hour
+
+[Timer]
+OnBootSec=30min
+OnUnitActiveSec=1h
+Unit=takdiskguard.service
+
+[Install]
+WantedBy=timers.target

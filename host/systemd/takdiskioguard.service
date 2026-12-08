@@ -1,0 +1,6 @@
+[Unit]
+Description=Guard Dog Disk I/O Performance Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-diskio-watch.sh

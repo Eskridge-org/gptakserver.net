@@ -1,0 +1,6 @@
+[Unit]
+Description=TAK Disk Space Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-disk-watch.sh

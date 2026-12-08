@@ -1,0 +1,10 @@
+[Unit]
+Description=Release the TAK client gate 15 min after boot, unconditionally
+
+[Timer]
+OnBootSec=15min
+AccuracySec=30s
+Unit=takclientgate.service
+
+[Install]
+WantedBy=timers.target

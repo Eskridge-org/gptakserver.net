@@ -1,0 +1,6 @@
+[Unit]
+Description=TAK Certificate Expiry Monitor
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tak-guarddog/tak-cert-watch.sh

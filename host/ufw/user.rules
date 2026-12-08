@@ -1,0 +1,171 @@
+*filter
+:ufw-user-input - [0:0]
+:ufw-user-output - [0:0]
+:ufw-user-forward - [0:0]
+:ufw-before-logging-input - [0:0]
+:ufw-before-logging-output - [0:0]
+:ufw-before-logging-forward - [0:0]
+:ufw-user-logging-input - [0:0]
+:ufw-user-logging-output - [0:0]
+:ufw-user-logging-forward - [0:0]
+:ufw-after-logging-input - [0:0]
+:ufw-after-logging-output - [0:0]
+:ufw-after-logging-forward - [0:0]
+:ufw-logging-deny - [0:0]
+:ufw-logging-allow - [0:0]
+:ufw-user-limit - [0:0]
+:ufw-user-limit-accept - [0:0]
+### RULES ###
+
+### tuple ### allow tcp 22 0.0.0.0/0 any 0.0.0.0/0 OpenSSH - in
+-A ufw-user-input -p tcp --dport 22 -j ACCEPT -m comment --comment 'dapp_OpenSSH'
+
+### tuple ### allow tcp 22 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 22 -j ACCEPT
+
+### tuple ### allow tcp 8089 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 8089 -j ACCEPT
+
+### tuple ### allow tcp 8443 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 8443 -j ACCEPT
+
+### tuple ### allow tcp 8446 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 8446 -j ACCEPT
+
+### tuple ### allow tcp 80 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 80 -j ACCEPT
+
+### tuple ### allow tcp 443 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 443 -j ACCEPT
+
+### tuple ### allow any 25 0.0.0.0/0 any 172.16.0.0/12 in
+-A ufw-user-input -p tcp --dport 25 -s 172.16.0.0/12 -j ACCEPT
+-A ufw-user-input -p udp --dport 25 -s 172.16.0.0/12 -j ACCEPT
+
+### tuple ### allow tcp 8554 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 8554 -j ACCEPT
+
+### tuple ### allow tcp 8322 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 8322 -j ACCEPT
+
+### tuple ### deny tcp 8888 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 8888 -j DROP
+
+### tuple ### allow udp 8890 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 8890 -j ACCEPT
+
+### tuple ### allow udp 8000 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 8000 -j ACCEPT
+
+### tuple ### allow udp 8001 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 8001 -j ACCEPT
+
+### tuple ### deny tcp 5080 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 5080 -j DROP
+
+### tuple ### deny tcp 9898 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 9898 -j DROP
+
+### tuple ### deny tcp 5000 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 5000 -j DROP
+
+### tuple ### deny tcp 5002 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 5002 -j DROP
+
+### tuple ### deny tcp 5433 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 5433 -j DROP
+
+### tuple ### deny tcp 9000 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 9000 -j DROP
+
+### tuple ### deny tcp 9002 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 9002 -j DROP
+
+### tuple ### allow tcp 8080 0.0.0.0/0 any 192.168.0.100 in
+-A ufw-user-input -p tcp --dport 8080 -s 192.168.0.100 -j ACCEPT
+
+### tuple ### deny tcp 8080 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 8080 -j DROP
+
+### tuple ### deny tcp 5003 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 5003 -j DROP
+
+### tuple ### deny tcp 18888 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 18888 -j DROP
+
+### tuple ### deny tcp 3000 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 3000 -j DROP
+
+### tuple ### allow tcp 64738 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 64738 -j ACCEPT
+
+### tuple ### allow udp 64738 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 64738 -j ACCEPT
+
+### tuple ### allow tcp 9997 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 9997 -j ACCEPT
+
+### tuple ### allow tcp 18554 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 18554 -j ACCEPT
+
+### tuple ### allow udp 18554 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 18554 -j ACCEPT
+
+### tuple ### allow tcp 11935 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 11935 -j ACCEPT
+
+### tuple ### allow udp 18890 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 18890 -j ACCEPT
+
+### tuple ### allow udp 8090 0.0.0.0/0 any 0.0.0.0/0 in comment=54414b2051554943
+-A ufw-user-input -p udp --dport 8090 -j ACCEPT
+
+### tuple ### allow tcp 8090 0.0.0.0/0 any 0.0.0.0/0 in comment=54414b2051554943207463702070726f6265
+-A ufw-user-input -p tcp --dport 8090 -j ACCEPT
+
+### tuple ### allow udp 8089 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 8089 -j ACCEPT
+
+### tuple ### allow tcp 28554 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p tcp --dport 28554 -j ACCEPT
+
+### tuple ### allow udp 28554 0.0.0.0/0 any 0.0.0.0/0 in
+-A ufw-user-input -p udp --dport 28554 -j ACCEPT
+
+### tuple ### allow tcp 5001 0.0.0.0/0 any 192.168.0.0/24 in comment=696e6672612d54414b20636f6e736f6c65204c414e
+-A ufw-user-input -p tcp --dport 5001 -s 192.168.0.0/24 -j ACCEPT
+
+### tuple ### allow tcp 5001 0.0.0.0/0 any 172.16.0.0/12 in comment=696e6672612d54414b20636f6e736f6c652066726f6d20646f636b6572
+-A ufw-user-input -p tcp --dport 5001 -s 172.16.0.0/12 -j ACCEPT
+
+### tuple ### allow tcp 8080 0.0.0.0/0 any 68.116.112.215 in
+-A ufw-user-input -p tcp --dport 8080 -s 68.116.112.215 -j ACCEPT
+
+### tuple ### allow tcp 445 0.0.0.0/0 any 192.168.0.0/24 in comment=4b6f6469206261636b757020534d42
+-A ufw-user-input -p tcp --dport 445 -s 192.168.0.0/24 -j ACCEPT
+
+### tuple ### allow tcp 8020 0.0.0.0/0 any 172.16.0.0/12 in
+-A ufw-user-input -p tcp --dport 8020 -s 172.16.0.0/12 -j ACCEPT
+
+### tuple ### allow tcp 22 0.0.0.0/0 any 172.18.0.0/16 in
+-A ufw-user-input -p tcp --dport 22 -s 172.18.0.0/16 -j ACCEPT
+
+### tuple ### allow tcp 22 0.0.0.0/0 any 172.19.0.0/16 in
+-A ufw-user-input -p tcp --dport 22 -s 172.19.0.0/16 -j ACCEPT
+
+### END RULES ###
+
+### LOGGING ###
+-A ufw-after-logging-input -j LOG --log-prefix "[UFW BLOCK] " -m limit --limit 3/min --limit-burst 10
+-A ufw-after-logging-forward -j LOG --log-prefix "[UFW BLOCK] " -m limit --limit 3/min --limit-burst 10
+-I ufw-logging-deny -m conntrack --ctstate INVALID -j RETURN -m limit --limit 3/min --limit-burst 10
+-A ufw-logging-deny -j LOG --log-prefix "[UFW BLOCK] " -m limit --limit 3/min --limit-burst 10
+-A ufw-logging-allow -j LOG --log-prefix "[UFW ALLOW] " -m limit --limit 3/min --limit-burst 10
+### END LOGGING ###
+
+### RATE LIMITING ###
+-A ufw-user-limit -m limit --limit 3/minute -j LOG --log-prefix "[UFW LIMIT BLOCK] "
+-A ufw-user-limit -j REJECT
+-A ufw-user-limit-accept -j ACCEPT
+### END RATE LIMITING ###
+COMMIT
