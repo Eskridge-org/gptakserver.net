@@ -1,0 +1,437 @@
+[
+  {
+    "id": "flow_airportcams",
+    "type": "tab",
+    "label": "JoCo / JaCo Airport Webcams",
+    "disabled": false,
+    "info": "FAA WeatherCams at Josephine County Illinois Valley (3S4 / Cave Junction)\nand Jackson County Ashland Municipal (S03).\nPolls FAA every 5 minutes (images update ~8\u201310 min).\nATAK Video: rtsp://stream.gptakserver.net:8554/airportcams/{id}\nHLS: https://stream.gptakserver.net/hls-proxy/airportcams/{id}/index.m3u8\nKML Network Link: https://nodered.gptakserver.net/airportcams/networklink.kml"
+  },
+  {
+    "id": "flow_ac_inj_start",
+    "type": "inject",
+    "z": "flow_airportcams",
+    "name": "Start on deploy",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "8",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 170,
+    "y": 80,
+    "wires": [
+      [
+        "flow_ac_fn_init"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_inj_timer",
+    "type": "inject",
+    "z": "flow_airportcams",
+    "name": "Every 5 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "300",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 140,
+    "wires": [
+      [
+        "flow_ac_fn_init"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_init",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Start FAA site queue",
+    "func": "msg._acQueue = [1042, 763];\nmsg._acGot = {};\nmsg._acSiteId = msg._acQueue[0];\nmsg.method = 'GET';\nmsg.url = 'https://weathercams.faa.gov/api/summary?siteId=' + msg._acSiteId;\nmsg.headers = {\n  'User-Agent': 'infra-TAK-airportcams/1.0 (Grants Pass TAK)',\n  'Accept': 'application/json',\n  'Referer': 'https://weathercams.faa.gov/'\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 110,
+    "wires": [
+      [
+        "flow_ac_http"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_http",
+    "type": "http request",
+    "z": "flow_airportcams",
+    "name": "GET FAA summary",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 640,
+    "y": 110,
+    "wires": [
+      [
+        "flow_ac_fn_accum"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_accum",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Accumulate sites",
+    "func": "var queue = msg._acQueue || [];\nvar got = msg._acGot || {};\nvar sid = msg._acSiteId;\nvar status = Number(msg.statusCode || 0);\nvar data = msg.payload;\nif (typeof data === 'string') {\n  try { data = JSON.parse(data); } catch (e) { data = null; }\n}\nif (status && status >= 400) {\n  node.warn('FAA WeatherCams site ' + sid + ' HTTP ' + status);\n} else if (data && data.payload && data.payload.site) {\n  got[String(sid)] = data.payload.site;\n} else {\n  node.warn('FAA WeatherCams site ' + sid + ': unexpected payload');\n}\nif (queue.length) queue.shift();\nmsg._acQueue = queue;\nmsg._acGot = got;\nif (queue.length) {\n  msg._acSiteId = queue[0];\n  msg.method = 'GET';\n  msg.url = 'https://weathercams.faa.gov/api/summary?siteId=' + msg._acSiteId;\n  msg.headers = {\n    'User-Agent': 'infra-TAK-airportcams/1.0 (Grants Pass TAK)',\n    'Accept': 'application/json',\n    'Referer': 'https://weathercams.faa.gov/'\n  };\n  msg.payload = '';\n  return [msg, null];\n}\nreturn [null, msg];\n",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 880,
+    "y": 110,
+    "wires": [
+      [
+        "flow_ac_http"
+      ],
+      [
+        "flow_ac_fn_build"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_build",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Build airport CoT/KML",
+    "func": "var CFG = {\n  centerLat: 42.4391,\n  centerLon: -123.3273,\n  configName: 'JoCo / JaCo Airport Webcams',\n  publicBase: 'https://nodered.gptakserver.net',\n  streamHost: 'stream.gptakserver.net',\n  rtspPort: 8554,\n  staleSec: 900,\n  iconsetpath: 'f7f71666-8b28-4b57-9fbb-e38e61d33b79/Google/camera.png',\n  cotType: 'b-m-p-s-p-loc',\n  sites: {\n    '1042': {\n      lid: 'S03', icao: 'S03', county: 'Jackson',\n      airport: 'Ashland Municipal (S03)',\n      haeFt: 2383,\n      page: 'https://weathercams.faa.gov/cameras/cameraSite/1042/details/camera'\n    },\n    '763': {\n      lid: '3S4', icao: '', county: 'Josephine',\n      airport: 'Illinois Valley (3S4)',\n      haeFt: 1407,\n      page: 'https://weathercams.faa.gov/cameras/cameraSite/763/details/camera'\n    }\n  }\n};\n\nfunction haversineMi(lat1, lon1, lat2, lon2) {\n  var R = 3958.7613;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)\n    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)\n    * Math.sin(dLon / 2) * Math.sin(dLon / 2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\nfunction xmlEsc(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\nfunction takTarget() {\n  var tak = global.get('tak_settings') || {};\n  var host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '').trim()\n    || tak.takHost || 'host.docker.internal';\n  var port = Number(tak.streamingPort || tak.streamPort || 8089);\n  return { host: host, port: port };\n}\nfunction shortDir(d) {\n  var m = {\n    North: 'N', South: 'S', East: 'E', West: 'W',\n    NorthEast: 'NE', NorthWest: 'NW', SouthEast: 'SE', SouthWest: 'SW'\n  };\n  return m[d] || String(d || '?');\n}\nfunction offsetMeters(lat, lon, bearingDeg, meters) {\n  var R = 6378137;\n  var br = Number(bearingDeg || 0) * Math.PI / 180;\n  var lat1 = lat * Math.PI / 180;\n  var lon1 = lon * Math.PI / 180;\n  var lat2 = Math.asin(Math.sin(lat1) * Math.cos(meters / R)\n    + Math.cos(lat1) * Math.sin(meters / R) * Math.cos(br));\n  var lon2 = lon1 + Math.atan2(\n    Math.sin(br) * Math.sin(meters / R) * Math.cos(lat1),\n    Math.cos(meters / R) - Math.sin(lat1) * Math.sin(lat2)\n  );\n  return { lat: lat2 * 180 / Math.PI, lon: lon2 * 180 / Math.PI };\n}\n\nvar got = msg._acGot || {};\nvar now = new Date();\nvar nowIso = now.toISOString();\nvar staleIso = new Date(now.getTime() + CFG.staleSec * 1000).toISOString();\nvar tgt = takTarget();\nvar groupAttr = [{ _attributes: { name: 'CAMERAS', role: 'Team Member' } }];\nvar latest = {};\nvar near = [];\nvar siteIds = Object.keys(CFG.sites);\n\nfor (var si = 0; si < siteIds.length; si++) {\n  var siteKey = siteIds[si];\n  var meta = CFG.sites[siteKey];\n  var bundle = got[siteKey];\n  if (!bundle) {\n    node.warn('Airport cams: no payload for site ' + siteKey + ' \u2014 keeping last cache for that site');\n    continue;\n  }\n  var siteInfo = bundle.site || {};\n  var cams = Array.isArray(bundle.cameras) ? bundle.cameras : [];\n  var baseLat = Number(siteInfo.latitude);\n  var baseLon = Number(siteInfo.longitude);\n  var haeM = Math.round((Number(meta.haeFt) || Number(siteInfo.elevation) || 0) * 0.3048);\n  for (var ci = 0; ci < cams.length; ci++) {\n    var cam = cams[ci] || {};\n    if (cam.cameraOutOfOrder) continue;\n    var id = String(cam.cameraId != null ? cam.cameraId : '');\n    if (!/^[0-9]+$/.test(id)) continue;\n    var imgs = Array.isArray(cam.currentImages) ? cam.currentImages : [];\n    var imgUris = [];\n    for (var ii = 0; ii < imgs.length; ii++) {\n      var u = String((imgs[ii] && imgs[ii].imageUri) || '');\n      if (u.indexOf('https://') === 0) imgUris.push(u);\n    }\n    var img = imgUris.length ? imgUris[0] : '';\n    if (!img) continue;\n    var lat = Number(cam.latitude != null ? cam.latitude : baseLat);\n    var lon = Number(cam.longitude != null ? cam.longitude : baseLon);\n    if (!(lat > -90 && lat < 90) || !(lon > -180 && lon < 180)) continue;\n    var pos = offsetMeters(lat, lon, cam.cameraBearing || 0, 80);\n    var dir = String(cam.cameraDirection || 'View');\n    var sd = shortDir(dir);\n    var rec = {\n      id: id,\n      name: meta.lid + ' ' + meta.airport.replace(/\\s*\\([^)]+\\)\\s*$/, '') + ' ' + sd,\n      shortName: meta.lid + ' ' + sd,\n      lat: pos.lat,\n      lon: pos.lon,\n      hae: haeM,\n      dir: dir,\n      bearing: Number(cam.cameraBearing || 0),\n      county: meta.county,\n      state: 'OR',\n      airport: meta.airport,\n      lid: meta.lid,\n      siteId: siteKey,\n      distMi: haversineMi(CFG.centerLat, CFG.centerLon, pos.lat, pos.lon),\n      img: img,\n      imgs: imgUris,\n      captured: (imgs[0] && imgs[0].imageDatetime) || nowIso,\n      live: meta.page,\n      latest: CFG.publicBase + '/airportcams/' + id + '/latest.jpg',\n      viewer: CFG.publicBase + '/airportcams/' + id + '/live.html',\n      rtsp: 'rtsp://' + CFG.streamHost + ':' + CFG.rtspPort + '/airportcams/' + id,\n      hls: 'https://' + CFG.streamHost + '/hls-proxy/airportcams/' + id + '/index.m3u8?cookieCheck=1'\n    };\n    near.push(rec);\n    latest[id] = rec;\n  }\n}\n\nif (!near.length) {\n  var prev = global.get('ac_near') || [];\n  if (prev.length) {\n    node.warn('Airport cams: empty poll \u2014 keeping previous ' + prev.length + ' cameras');\n    node.status({ fill: 'yellow', shape: 'ring', text: 'kept ' + prev.length });\n    return null;\n  }\n  node.status({ fill: 'red', shape: 'ring', text: 'no cameras' });\n  return null;\n}\n\nnear.sort(function(a, b) {\n  if (a.lid !== b.lid) return a.lid < b.lid ? -1 : 1;\n  return a.bearing - b.bearing;\n});\nglobal.set('ac_latest', latest);\nglobal.set('ac_near', near);\nglobal.set('ac_updated', nowIso);\n\nvar kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n'\n  + '<kml xmlns=\"http://www.opengis.net/kml/2.2\">\\n'\n  + '<Document>\\n'\n  + '<name>JoCo / JaCo Airport Webcams</name>\\n'\n  + '<description>FAA WeatherCams at Illinois Valley (3S4, Josephine) and Ashland Municipal (S03, Jackson). Snapshots refresh with this Network Link (~2 min).</description>\\n'\n  + '<Style id=\"ac-cam\"><IconStyle><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/camera.png</href></Icon></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\\n';\nfor (var j = 0; j < near.length; j++) {\n  var r = near[j];\n  kml += '<Placemark>\\n'\n    + '<name>' + xmlEsc(r.shortName) + '</name>\\n'\n    + '<styleUrl>#ac-cam</styleUrl>\\n'\n    + '<description><![CDATA['\n    + '<div style=\"min-width:320px\">'\n    + '<img src=\"' + r.latest + '\" width=\"420\" alt=\"' + xmlEsc(r.name) + '\"/><br/>'\n    + '<b>' + xmlEsc(r.airport) + '</b> \u2014 ' + xmlEsc(r.dir)\n    + '<br/>' + xmlEsc(r.county) + ' County, OR \u00b7 ' + r.distMi.toFixed(1) + ' mi from Grants Pass'\n    + '<br/><a href=\"' + r.hls + '\">MediaMTX HLS</a>'\n    + ' &nbsp;|&nbsp; <a href=\"' + r.viewer + '\">Snapshot viewer</a>'\n    + ' &nbsp;|&nbsp; <a href=\"' + r.live + '\">FAA WeatherCams</a>'\n    + '</div>]]></description>\\n'\n    + '<Point><coordinates>' + r.lon.toFixed(6) + ',' + r.lat.toFixed(6) + ',' + r.hae + '</coordinates></Point>\\n'\n    + '</Placemark>\\n';\n}\nkml += '</Document>\\n</kml>\\n';\nglobal.set('ac_kml', kml);\nglobal.set('ac_nl_kml',\n  '<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\\n<NetworkLink>\\n'\n  + '<name>JoCo / JaCo Airport Webcams</name>\\n<visibility>1</visibility>\\n'\n  + '<Link><href>' + xmlEsc(CFG.publicBase + '/airportcams/cameras.kml') + '</href>'\n  + '<refreshMode>onInterval</refreshMode><refreshInterval>300</refreshInterval></Link>\\n'\n  + '</NetworkLink>\\n</kml>\\n');\n\nvar sent = 0;\nfor (var k = 0; k < near.length; k++) {\n  var cam = near[k];\n  var remarks = cam.airport + ' ' + cam.dir\n    + ' \u2014 ' + cam.county + ' County, OR'\n    + ' \u2014 ' + cam.distMi.toFixed(1) + ' mi from Grants Pass'\n    + ' \u2014 Video: ' + cam.hls\n    + ' \u2014 Snapshot: ' + cam.latest\n    + ' \u2014 FAA: ' + cam.live;\n  var links = [\n    { _attributes: { url: cam.hls, mime: 'application/vnd.apple.mpegurl', relation: 'r-u', remarks: 'HLS video' } },\n    { _attributes: { url: cam.latest, mime: 'image/jpeg', relation: 'r-u', remarks: 'Latest snapshot' } },\n    { _attributes: { url: cam.viewer, mime: 'text/html', relation: 'r-u', remarks: 'Viewer' } },\n    { _attributes: { url: cam.live, mime: 'text/html', relation: 'r-u', remarks: 'FAA WeatherCams' } }\n  ];\n  node.send({\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: 'FAAWXCAM-' + cam.id, type: CFG.cotType, how: 'm-g',\n          time: nowIso, start: nowIso, stale: staleIso\n        },\n        point: { _attributes: { lat: String(cam.lat), lon: String(cam.lon), hae: String(cam.hae), ce: '50', le: '50' } },\n        detail: {\n          __group: groupAttr,\n          contact: [{ _attributes: { callsign: cam.shortName } }],\n          remarks: remarks,\n          usericon: [{ _attributes: { iconsetpath: CFG.iconsetpath } }],\n          precisionlocation: [{ _attributes: { altsrc: 'GPS' } }],\n          link: links,\n          __video: {\n            uid: 'FAAWXCAM-' + cam.id,\n            url: cam.hls,\n            alias: cam.shortName,\n            address: CFG.streamHost,\n            port: '443',\n            path: '/hls-proxy/airportcams/' + cam.id + '/index.m3u8?cookieCheck=1',\n            protocol: 'https'\n          }\n        }\n      }\n    },\n    host: tgt.host,\n    port: tgt.port,\n    topic: CFG.configName,\n    _config: { configName: CFG.configName }\n  });\n  sent++;\n}\nnode.status({ fill: 'green', shape: 'dot', text: sent + ' airport cams' });\nnode.warn('Airport cams: streamed ' + sent + ' FAA WeatherCams (3S4 + S03)');\nreturn null;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1140,
+    "y": 150,
+    "wires": [
+      [
+        "flow_ac_fn_xml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_xml",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "CoT JSON -> XML",
+    "func": "var e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = e.point._attributes;\nvar d = e.detail || {};\nfunction xmlAttr(s) {\n  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/\"/g,'&quot;').replace(/</g,'&lt;');\n}\nvar xml = '<event version=\"' + a.version + '\" uid=\"' + a.uid + '\" type=\"' + a.type + '\"'\n  + ' how=\"' + a.how + '\" time=\"' + a.time + '\" start=\"' + a.start + '\" stale=\"' + a.stale + '\">'\n  + '<point lat=\"' + p.lat + '\" lon=\"' + p.lon + '\" hae=\"' + p.hae + '\" ce=\"' + p.ce + '\" le=\"' + p.le + '\"/>'\n  + '<detail>';\nif (d.contact && d.contact[0]) xml += '<contact callsign=\"' + xmlAttr(d.contact[0]._attributes.callsign) + '\"/>';\nif (d.__group && d.__group.length) {\n  for (var gi = 0; gi < d.__group.length; gi++) {\n    var ga = (d.__group[gi] && d.__group[gi]._attributes) || {};\n    if (ga.name) xml += '<__group name=\"' + xmlAttr(ga.name) + '\" role=\"' + xmlAttr(ga.role || 'Team Member') + '\"/>';\n  }\n}\nif (d.remarks != null) xml += '<remarks>' + String(d.remarks).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</remarks>';\nif (d.usericon && d.usericon[0]) xml += '<usericon iconsetpath=\"' + xmlAttr(d.usericon[0]._attributes.iconsetpath) + '\"/>';\nif (d.precisionlocation && d.precisionlocation[0]) xml += '<precisionlocation altsrc=\"' + xmlAttr(d.precisionlocation[0]._attributes.altsrc) + '\"/>';\nif (d.link && d.link.length) {\n  for (var i = 0; i < d.link.length; i++) {\n    var la = d.link[i]._attributes || {};\n    if (!la.url) continue;\n    xml += '<link url=\"' + xmlAttr(la.url) + '\"';\n    if (la.remarks) xml += ' remarks=\"' + xmlAttr(la.remarks) + '\"';\n    if (la.relation) xml += ' relation=\"' + xmlAttr(la.relation) + '\"';\n    if (la.mime) xml += ' mime=\"' + xmlAttr(la.mime) + '\"';\n    xml += '/>';\n  }\n}\nif (d.__video) {\n  var v = d.__video;\n  xml += '<__video uid=\"' + xmlAttr(v.uid || a.uid) + '\" url=\"' + xmlAttr(v.url || '') + '\">';\n  xml += '<ConnectionEntry networkTimeout=\"12000\" uid=\"' + xmlAttr(v.uid || a.uid) + '\"'\n    + ' path=\"' + xmlAttr(v.path || '') + '\" protocol=\"' + xmlAttr(v.protocol || 'https') + '\"'\n    + ' bufferTime=\"-1\" address=\"' + xmlAttr(v.address || '') + '\" port=\"' + xmlAttr(v.port || '443') + '\"'\n    + ' roverPort=\"-1\" rtspReliable=\"0\" ignoreEmbeddedKLV=\"false\"'\n    + ' alias=\"' + xmlAttr(v.alias || '') + '\"/>';\n  xml += '</__video>';\n}\nvar _flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (_flowName) xml += '<__nodered flow=\"' + xmlAttr(_flowName) + '\"/>';\nxml += '</detail></event>\\n';\nmsg.payload = Buffer.from(xml, 'utf8');\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1400,
+    "y": 150,
+    "wires": [
+      [
+        "flow_ac_tcp"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_tcp",
+    "type": "tcp out",
+    "z": "flow_airportcams",
+    "name": "CoT \u2192 TAK :8089",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_cameras",
+    "x": 1650,
+    "y": 150,
+    "wires": []
+  },
+  {
+    "id": "flow_ac_c_http",
+    "type": "comment",
+    "z": "flow_airportcams",
+    "name": "\u2500\u2500 Public ATAK endpoints (Caddy bypasses Authentik on /airportcams/*) \u2500\u2500",
+    "info": "",
+    "x": 360,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "flow_ac_hi_kml",
+    "type": "http in",
+    "z": "flow_airportcams",
+    "name": "GET /airportcams/cameras.kml",
+    "url": "/airportcams/cameras.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 290,
+    "wires": [
+      [
+        "flow_ac_fn_kml"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_kml",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Serve cameras.kml",
+    "func": "var kml = global.get('ac_kml');\nif (!kml) {\n  kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>Airport cams (initializing)</name><description>First FAA WeatherCams poll in progress.</description></Document></kml>';\n}\nmsg.payload = kml;\nmsg.headers = {\n  'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8',\n  'Cache-Control': 'no-store'\n};\nmsg.statusCode = 200;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 290,
+    "wires": [
+      [
+        "flow_ac_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_hi_nl",
+    "type": "http in",
+    "z": "flow_airportcams",
+    "name": "GET /airportcams/networklink.kml",
+    "url": "/airportcams/networklink.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 350,
+    "wires": [
+      [
+        "flow_ac_fn_nl"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_nl",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Serve networklink.kml",
+    "func": "var kml = global.get('ac_nl_kml');\nif (!kml) {\n  kml = '<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><NetworkLink><name>JoCo / JaCo Airport Webcams</name><Link><href>https://nodered.gptakserver.net/airportcams/cameras.kml</href><refreshMode>onInterval</refreshMode><refreshInterval>120</refreshInterval></Link></NetworkLink></kml>';\n}\nmsg.payload = kml;\nmsg.headers = {\n  'Content-Type': 'application/vnd.google-earth.kml+xml; charset=utf-8',\n  'Cache-Control': 'no-store'\n};\nmsg.statusCode = 200;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 510,
+    "y": 350,
+    "wires": [
+      [
+        "flow_ac_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_hi_json",
+    "type": "http in",
+    "z": "flow_airportcams",
+    "name": "GET /airportcams/cameras.json",
+    "url": "/airportcams/cameras.json",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 410,
+    "wires": [
+      [
+        "flow_ac_fn_json"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_json",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Serve cameras.json",
+    "func": "var near = global.get('ac_near') || [];\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.payload = {\n  updated: global.get('ac_updated') || null,\n  center: { lat: 42.4391, lon: -123.3273 },\n  count: near.length,\n  cameras: near.map(function(c) {\n    return {\n      id: c.id, name: c.name, shortName: c.shortName,\n      lat: c.lat, lon: c.lon, distMi: Number(c.distMi.toFixed(2)),\n      airport: c.airport, lid: c.lid, county: c.county, dir: c.dir,\n      captured: c.captured,\n      snapshot: c.latest, viewer: c.viewer, live: c.live, rtsp: c.rtsp, hls: c.hls\n    };\n  })\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 410,
+    "wires": [
+      [
+        "flow_ac_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_hi_latest",
+    "type": "http in",
+    "z": "flow_airportcams",
+    "name": "GET /airportcams/:id/latest.jpg",
+    "url": "/airportcams/:id/latest.jpg",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 480,
+    "wires": [
+      [
+        "flow_ac_fn_latest"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_latest",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Resolve latest snapshot URL",
+    "func": "var id = (msg.req && msg.req.params && msg.req.params.id) || '';\nvar latest = global.get('ac_latest') || {};\nvar rec = latest[id];\nvar imgs = (rec && rec.imgs && rec.imgs.length) ? rec.imgs.slice() : ((rec && rec.img) ? [rec.img] : []);\nif (!rec || !imgs.length) {\n  msg.statusCode = 404;\n  msg.headers = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };\n  msg.payload = 'Unknown or initializing camera ' + id;\n  msg._acDirect = true;\n  return [null, msg];\n}\nvar cache = global.get('ac_img_cache') || {};\nvar hit = cache[id];\nvar now = Date.now();\nif (hit && hit.buf && hit.ts && (now - hit.ts) < 60000) {\n  msg.statusCode = 200;\n  msg.headers = {\n    'Content-Type': 'image/jpeg',\n    'Cache-Control': 'public, max-age=60',\n    'X-AirportCam-Id': String(id),\n    'X-AirportCam-Cache': 'hit'\n  };\n  msg.payload = hit.buf;\n  msg._acDirect = true;\n  return [null, msg];\n}\nmsg.url = imgs[0];\nmsg._acImgs = imgs.slice(1);\nmsg.method = 'GET';\nmsg.headers = {\n  'User-Agent': 'infra-TAK-airportcams/1.0',\n  'Accept': 'image/jpeg',\n  'Referer': 'https://weathercams.faa.gov/'\n};\nmsg._acId = id;\nreturn [msg, null];\n",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 530,
+    "y": 480,
+    "wires": [
+      [
+        "flow_ac_http_img"
+      ],
+      [
+        "flow_ac_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_http_img",
+    "type": "http request",
+    "z": "flow_airportcams",
+    "name": "Fetch snapshot",
+    "method": "use",
+    "ret": "bin",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 820,
+    "y": 460,
+    "wires": [
+      [
+        "flow_ac_fn_imghdr"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_imghdr",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Snapshot headers",
+    "func": "var code = Number(msg.statusCode || 0);\nvar rest = msg._acImgs || [];\nif (code && code >= 400) {\n  // FAA CDN 403s the newest still for a minute or two; older stills work.\n  if (rest.length && (code === 403 || code === 404 || code === 429)) {\n    msg.url = rest[0];\n    msg._acImgs = rest.slice(1);\n    msg.method = 'GET';\n    msg.payload = '';\n    msg.headers = {\n      'User-Agent': 'infra-TAK-airportcams/1.0',\n      'Accept': 'image/jpeg',\n      'Referer': 'https://weathercams.faa.gov/'\n    };\n    return [null, msg];\n  }\n  msg.statusCode = code;\n  msg.headers = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };\n  msg.payload = 'Upstream snapshot HTTP ' + code;\n  return [msg, null];\n}\nvar id = String(msg._acId || '');\nif (id && msg.payload) {\n  var cache = global.get('ac_img_cache') || {};\n  cache[id] = { ts: Date.now(), buf: msg.payload };\n  global.set('ac_img_cache', cache);\n}\nmsg.statusCode = 200;\nmsg.headers = {\n  'Content-Type': 'image/jpeg',\n  'Cache-Control': 'public, max-age=60',\n  'X-AirportCam-Id': id,\n  'X-AirportCam-Cache': 'miss'\n};\nreturn [msg, null];\n",
+    "outputs": 2,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1060,
+    "y": 460,
+    "wires": [
+      [
+        "flow_ac_ho"
+      ],
+      [
+        "flow_ac_http_img"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_hi_live",
+    "type": "http in",
+    "z": "flow_airportcams",
+    "name": "GET /airportcams/:id/live.html",
+    "url": "/airportcams/:id/live.html",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 560,
+    "wires": [
+      [
+        "flow_ac_fn_live"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_fn_live",
+    "type": "function",
+    "z": "flow_airportcams",
+    "name": "Live snapshot viewer",
+    "func": "var id = (msg.req && msg.req.params && msg.req.params.id) || '';\nvar latest = global.get('ac_latest') || {};\nvar rec = latest[id];\nif (!rec) {\n  msg.statusCode = 404;\n  msg.headers = { 'Content-Type': 'text/html; charset=utf-8' };\n  msg.payload = '<!doctype html><title>Unknown camera</title><p>Unknown camera ' + String(id).replace(/[<>]/g,'') + '</p>';\n  return msg;\n}\nvar name = String(rec.shortName || rec.name || id).replace(/[<>]/g,'');\nvar html = '<!doctype html><html><head><meta charset=\"utf-8\">'\n  + '<meta http-equiv=\"refresh\" content=\"60\">'\n  + '<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">'\n  + '<title>' + name + '</title>'\n  + '<style>body{margin:0;background:#111;color:#eee;font-family:sans-serif;text-align:center}img{width:100%;height:auto;max-height:85vh;object-fit:contain}a{color:#7ecbff}</style>'\n  + '</head><body>'\n  + '<img src=\"/airportcams/' + encodeURIComponent(id) + '/latest.jpg?t=' + Date.now() + '\" alt=\"' + name + '\">'\n  + '<p><b>' + String(rec.airport || '').replace(/[<>]/g,'') + '</b> \u2014 ' + String(rec.dir || '').replace(/[<>]/g,'')\n  + '<br>' + String(rec.county || '').replace(/[<>]/g,'') + ' County, OR \u00b7 ' + rec.distMi.toFixed(1) + ' mi from GP'\n  + '<br><a href=\"' + rec.live + '\">FAA WeatherCams</a></p>'\n  + '</body></html>';\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };\nmsg.payload = html;\nreturn msg;",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 560,
+    "wires": [
+      [
+        "flow_ac_ho"
+      ]
+    ]
+  },
+  {
+    "id": "flow_ac_ho",
+    "type": "http response",
+    "z": "flow_airportcams",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 1320,
+    "y": 480,
+    "wires": []
+  }
+]

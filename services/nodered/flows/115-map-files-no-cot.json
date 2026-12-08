@@ -1,0 +1,256 @@
+[
+  {
+    "id": "flow_mapkml",
+    "type": "tab",
+    "label": "Map files (no CoT)",
+    "disabled": false,
+    "info": "Serves one KML per former GIS layer. Does not open a TAK connection."
+  },
+  {
+    "id": "flow_mapkml_inj",
+    "type": "inject",
+    "z": "flow_mapkml",
+    "name": "One layer every 20s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "20",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "8",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 80,
+    "wires": [
+      [
+        "flow_mapkml_fetch"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_fetch",
+    "type": "function",
+    "z": "flow_mapkml",
+    "name": "Fetch next due layer",
+    "func": "var fs = global.get('fs');\nvar https = global.get('nodeHttps');\nvar DIR = '/data/maps';\nvar CATALOG = DIR + '/catalog.json';\nvar STATUS = DIR + '/status.json';\nvar LAYER_DIR = DIR + '/layers';\nvar INDEX = DIR + '/index.kml';\nvar PUBLIC = 'https://nodered.gptakserver.net/maps/';\nvar MAX_BYTES = 8000000;\nvar MAX_FEATURES = 2000;\n\nfunction slug(name) {\n  return String(name || 'layer').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);\n}\nfunction blocked(name) {\n  return /NOAA Historical Quakes/i.test(name) || /^S2U /.test(name);\n}\nfunction intervalMin(layer) {\n  var p = Number(layer.pollInterval);\n  if (!p || p < 15) p = 15;\n  return p;\n}\nfunction loadStatus() {\n  try { return JSON.parse(fs.readFileSync(STATUS, 'utf8')); }\n  catch (e) { return { layers: {} }; }\n}\nfunction saveStatus(st) {\n  fs.writeFileSync(STATUS, JSON.stringify(st));\n}\nfunction esc(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\nfunction coordPair(c) {\n  if (!c || c.length < 2) return '';\n  var z = (c.length > 2 && c[2] != null) ? c[2] : 0;\n  return c[0] + ',' + c[1] + ',' + z;\n}\nfunction coordList(arr) {\n  var out = [];\n  for (var i = 0; i < arr.length; i++) out.push(coordPair(arr[i]));\n  return out.filter(Boolean).join(' ');\n}\nfunction geomKml(g) {\n  if (!g || !g.type) return '';\n  if (g.type === 'Point') return '<Point><coordinates>' + coordPair(g.coordinates) + '</coordinates></Point>';\n  if (g.type === 'MultiPoint') {\n    return g.coordinates.map(function (c) {\n      return '<Point><coordinates>' + coordPair(c) + '</coordinates></Point>';\n    }).join('');\n  }\n  if (g.type === 'LineString') return '<LineString><coordinates>' + coordList(g.coordinates) + '</coordinates></LineString>';\n  if (g.type === 'MultiLineString') {\n    return g.coordinates.map(function (line) {\n      return '<LineString><coordinates>' + coordList(line) + '</coordinates></LineString>';\n    }).join('');\n  }\n  if (g.type === 'Polygon') {\n    var rings = g.coordinates || [];\n    if (!rings.length) return '';\n    var xml = '<Polygon><outerBoundaryIs><LinearRing><coordinates>' + coordList(rings[0]) + '</coordinates></LinearRing></outerBoundaryIs>';\n    for (var i = 1; i < rings.length; i++) {\n      xml += '<innerBoundaryIs><LinearRing><coordinates>' + coordList(rings[i]) + '</coordinates></LinearRing></innerBoundaryIs>';\n    }\n    return xml + '</Polygon>';\n  }\n  if (g.type === 'MultiPolygon') {\n    return g.coordinates.map(function (poly) {\n      return geomKml({ type: 'Polygon', coordinates: poly });\n    }).join('');\n  }\n  if (g.type === 'GeometryCollection') {\n    return (g.geometries || []).map(geomKml).join('');\n  }\n  return '';\n}\nfunction labelOf(props, fallback) {\n  var keys = ['NAME', 'Name', 'name', 'FAC_NAME', 'title', 'Title', 'INCIDENTNAME', 'IncidentName', 'POI_NAME', 'FacilityName', 'BRIDGE_NAM', 'FENAME', 'station_name', 'instName', 'Stream_Name', 'COUNTY_NAME', 'HWYNAME', 'LO_NAME', 'CITYNAME', 'RR_NAME', 'forestname', 'Highway', 'SLIDE_NAME', 'PWS_Name', 'Agency', 'dam_name', 'SiteName', 'SchoolName', 'PlantName', 'sitename', 'UNITNAME', 'UNIT', 'CDT_NAME_SHORT', 'Jurisdiction', 'FAC_NAME', 'project_name', 'ZONE_NAME', 'UtilityCompany', 'SHRTLN_NAM', 'Roadway_Name', 'RouteID', 'FACILITY'];\n  for (var i = 0; i < keys.length; i++) {\n    if (props && props[keys[i]]) return String(props[keys[i]]);\n  }\n  return fallback;\n}\nfunction esriToGeo(esri) {\n  var feats = (esri && esri.features) || [];\n  var out = [];\n  for (var i = 0; i < feats.length; i++) {\n    var g = feats[i].geometry;\n    var props = feats[i].attributes || {};\n    if (!g) continue;\n    var geom = null;\n    if (g.x != null && g.y != null) geom = { type: 'Point', coordinates: [g.x, g.y] };\n    else if (g.paths) {\n      geom = g.paths.length === 1\n        ? { type: 'LineString', coordinates: g.paths[0] }\n        : { type: 'MultiLineString', coordinates: g.paths };\n    } else if (g.rings) geom = { type: 'Polygon', coordinates: g.rings };\n    if (geom) out.push({ type: 'Feature', properties: props, geometry: geom });\n  }\n  return { type: 'FeatureCollection', features: out };\n}\nfunction toKml(name, geo) {\n  var feats = (geo && geo.features) || [];\n  var parts = ['<?xml version=\"1.0\" encoding=\"UTF-8\"?>',\n    '<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>' + esc(name) + '</name>'];\n  var kept = 0;\n  for (var i = 0; i < feats.length && kept < MAX_FEATURES; i++) {\n    var f = feats[i];\n    var body = geomKml(f.geometry);\n    if (!body) continue;\n    kept++;\n    var props = f.properties || {};\n    var title = labelOf(props, name + ' ' + kept);\n    var bits = [];\n    Object.keys(props).slice(0, 8).forEach(function (k) {\n      var v = props[k];\n      if (v == null || typeof v === 'object') return;\n      bits.push(k + ': ' + v);\n    });\n    parts.push('<Placemark><name>' + esc(title) + '</name><description>' + esc(bits.join('\\n')) + '</description>' + body + '</Placemark>');\n  }\n  parts.push('</Document></kml>');\n  return { xml: parts.join(''), kept: kept, total: feats.length };\n}\nfunction writeIndex(st) {\n  var lines = ['<?xml version=\"1.0\" encoding=\"UTF-8\"?>',\n    '<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>GPTAK map files</name>',\n    '<description>Map files served without CoT tracks. Layers that are too large are left out.</description>'];\n  Object.keys(st.layers).sort().forEach(function (id) {\n    var row = st.layers[id];\n    if (!row || !row.ok) return;\n    var refresh = Math.max(900, (row.intervalMin || 1440) * 60);\n    lines.push('<NetworkLink><name>' + esc(row.name) + '</name><Link><href>' + PUBLIC + id + '.kml</href><refreshMode>onInterval</refreshMode><refreshInterval>' + refresh + '</refreshInterval></Link></NetworkLink>');\n  });\n  lines.push('</Document></kml>');\n  fs.writeFileSync(INDEX, lines.join(''));\n}\nfunction queryUrl(layer) {\n  var base = String(layer.serviceUrl || '').replace(/\\/+$/, '') + '/' + layer.layerId + '/query';\n  var q = 'where=' + encodeURIComponent(layer.where || '1=1')\n    + '&outFields=*&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=' + MAX_FEATURES;\n  var sf = layer.spatialFilter;\n  if (sf && sf.centerLon != null && sf.centerLat != null && sf.radiusMi) {\n    q += '&geometry=' + encodeURIComponent(sf.centerLon + ',' + sf.centerLat)\n      + '&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects'\n      + '&distance=' + encodeURIComponent(sf.radiusMi) + '&units=esriSRUnit_StatuteMile';\n  }\n  return base + '?' + q;\n}\n\nif (!fs || !https) {\n  node.warn('Map files: fs or https missing');\n  return null;\n}\ntry { fs.mkdirSync(LAYER_DIR, { recursive: true }); } catch (e) {}\nvar busyAt = context.get('mapkml_busy_at') || 0;\nif (context.get('mapkml_busy') && busyAt && (Date.now() - busyAt) < 40000) return null;\ncontext.set('mapkml_busy', false);\n\nvar catalog;\ntry { catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8')); }\ncatch (e) { node.warn('Map files: catalog missing'); return null; }\nvar st = loadStatus();\nvar now = Date.now();\nvar next = null;\nfor (var i = 0; i < catalog.length; i++) {\n  var layer = catalog[i];\n  var name = layer.configName || '';\n  if (!layer.serviceUrl || layer.layerId == null) continue;\n  if (!/FeatureServer|MapServer/i.test(layer.serviceUrl)) continue;\n  if (blocked(name)) continue;\n  var id = slug(name);\n  var row = st.layers[id];\n  var every = intervalMin(layer) * 60 * 1000;\n  var stamp = row ? (row.ok ? row.at : row.tried) : 0;\n  var wait = row && row.ok ? every : (row ? 60 * 60 * 1000 : 0);\n  if (!stamp || (now - stamp) >= wait) { next = layer; break; }\n}\nif (!next) return null;\n\ncontext.set('mapkml_busy', true);\ncontext.set('mapkml_busy_at', Date.now());\nvar settled = false;\nfunction finishBusy() {\n  if (settled) return false;\n  settled = true;\n  context.set('mapkml_busy', false);\n  return true;\n}\nvar id = slug(next.configName);\nvar url = queryUrl(next);\nnode.status({ fill: 'blue', shape: 'dot', text: 'fetch ' + id });\nvar req;\ntry {\n  req = https.get(url, { ALPNProtocols: ['http/1.1'], headers: { 'User-Agent': 'gptak-map-files', 'Accept': 'application/json' } }, function (res) {\n    var chunks = [];\n    var size = 0;\n    var tooBig = false;\n    res.on('data', function (c) {\n      size += c.length;\n      if (size > MAX_BYTES) { tooBig = true; try { req.destroy(); } catch (e) {} return; }\n      chunks.push(c);\n    });\n    res.on('end', function () {\n      if (!finishBusy()) return;\n      var st2 = loadStatus();\n      var entry = { name: next.configName, intervalMin: intervalMin(next), tried: Date.now() };\n      if (tooBig || res.statusCode !== 200) {\n        entry.ok = false;\n        entry.error = tooBig ? 'over 8MB' : ('HTTP ' + res.statusCode);\n        st2.layers[id] = entry;\n        saveStatus(st2);\n        node.warn('Map files skip ' + next.configName + ': ' + entry.error);\n        return;\n      }\n      var body = Buffer.concat(chunks).toString('utf8');\n      var geo;\n      try { geo = JSON.parse(body); }\n      catch (e) {\n        entry.ok = false;\n        entry.error = 'not json';\n        st2.layers[id] = entry;\n        saveStatus(st2);\n        return;\n      }\n      if (geo.error && String(url).indexOf('f=geojson') !== -1) {\n        context.set('mapkml_busy', true);\n        context.set('mapkml_busy_at', Date.now());\n        settled = false;\n        var url2 = url.replace('f=geojson', 'f=json');\n        var req2;\n        try {\n          req2 = https.get(url2, { ALPNProtocols: ['http/1.1'], headers: { 'User-Agent': 'gptak-map-files', 'Accept': 'application/json' } }, function (res2) {\n            var chunks2 = [];\n            var size2 = 0;\n            var tooBig2 = false;\n            res2.on('data', function (c) {\n              size2 += c.length;\n              if (size2 > MAX_BYTES) { tooBig2 = true; try { req2.destroy(); } catch (e2) {} return; }\n              chunks2.push(c);\n            });\n            res2.on('end', function () {\n              if (!finishBusy()) return;\n              var st3 = loadStatus();\n              var entry2 = { name: next.configName, intervalMin: intervalMin(next), tried: Date.now() };\n              if (tooBig2 || res2.statusCode !== 200) {\n                entry2.ok = false;\n                entry2.error = tooBig2 ? 'over 8MB' : ('HTTP ' + res2.statusCode);\n                st3.layers[id] = entry2;\n                saveStatus(st3);\n                node.warn('Map files skip ' + next.configName + ': ' + entry2.error);\n                return;\n              }\n              var body2 = Buffer.concat(chunks2).toString('utf8');\n              var parsed;\n              try { parsed = JSON.parse(body2); }\n              catch (e2) {\n                entry2.ok = false;\n                entry2.error = 'not json';\n                st3.layers[id] = entry2;\n                saveStatus(st3);\n                return;\n              }\n              if (parsed.error || !parsed.features) {\n                entry2.ok = false;\n                entry2.error = ((parsed.error && parsed.error.message) || 'arcgis error').slice(0, 120);\n                st3.layers[id] = entry2;\n                saveStatus(st3);\n                node.warn('Map files skip ' + next.configName + ': ' + entry2.error);\n                return;\n              }\n              var made2 = toKml(next.configName, esriToGeo(parsed));\n              if (!made2.kept) {\n                entry2.ok = false;\n                entry2.error = 'no geometry';\n                entry2.features = made2.total;\n                st3.layers[id] = entry2;\n                saveStatus(st3);\n                return;\n              }\n              fs.writeFileSync(LAYER_DIR + '/' + id + '.kml', made2.xml);\n              entry2.ok = true;\n              entry2.at = Date.now();\n              entry2.features = made2.kept;\n              entry2.capped = made2.total >= MAX_FEATURES;\n              entry2.bytes = Buffer.byteLength(made2.xml);\n              st3.layers[id] = entry2;\n              st3.updated = new Date().toISOString();\n              saveStatus(st3);\n              writeIndex(st3);\n              node.status({ fill: 'green', shape: 'dot', text: id + ' ' + made2.kept });\n            });\n          });\n        } catch (e2) {\n          context.set('mapkml_busy', false);\n          settled = true;\n          node.warn('Map files request failed: ' + e2.message);\n          return;\n        }\n        req2.on('error', function (err) {\n          if (!finishBusy()) return;\n          var st3 = loadStatus();\n          st3.layers[id] = { name: next.configName, ok: false, tried: Date.now(), error: String(err.message || err).slice(0, 160), intervalMin: intervalMin(next) };\n          saveStatus(st3);\n          node.warn('Map files error ' + next.configName + ': ' + (err.message || err));\n        });\n        req2.setTimeout(25000, function () { try { req2.destroy(); } catch (e2) {} });\n        return;\n      }\n      if (geo.error) {\n        entry.ok = false;\n        entry.error = (geo.error.message || 'arcgis error').slice(0, 120);\n        st2.layers[id] = entry;\n        saveStatus(st2);\n        node.warn('Map files skip ' + next.configName + ': ' + entry.error);\n        return;\n      }\n      var made = toKml(next.configName, geo);\n      if (!made.kept) {\n        entry.ok = false;\n        entry.error = 'no geometry';\n        entry.features = made.total;\n        st2.layers[id] = entry;\n        saveStatus(st2);\n        return;\n      }\n      fs.writeFileSync(LAYER_DIR + '/' + id + '.kml', made.xml);\n      entry.ok = true;\n      entry.at = Date.now();\n      entry.features = made.kept;\n      entry.capped = made.total >= MAX_FEATURES;\n      entry.bytes = Buffer.byteLength(made.xml);\n      st2.layers[id] = entry;\n      st2.updated = new Date().toISOString();\n      saveStatus(st2);\n      writeIndex(st2);\n      node.status({ fill: 'green', shape: 'dot', text: id + ' ' + made.kept });\n    });\n  });\n} catch (e) {\n  context.set('mapkml_busy', false);\n  node.warn('Map files request failed: ' + e.message);\n  return null;\n}\nreq.on('error', function (err) {\n  if (!finishBusy()) return;\n  var st2 = loadStatus();\n  st2.layers[id] = { name: next.configName, ok: false, tried: Date.now(), error: String(err.message || err).slice(0, 160), intervalMin: intervalMin(next) };\n  saveStatus(st2);\n  node.warn('Map files error ' + next.configName + ': ' + (err.message || err));\n});\nreq.setTimeout(25000, function () {\n  try { req.destroy(); } catch (e) {}\n});\nreturn null;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 80,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "flow_mapkml_in_index",
+    "type": "http in",
+    "z": "flow_mapkml",
+    "name": "GET /maps/index.kml",
+    "url": "/maps/index.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 180,
+    "wires": [
+      [
+        "flow_mapkml_fn_index"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_fn_index",
+    "type": "function",
+    "z": "flow_mapkml",
+    "name": "Index file",
+    "func": "msg.file='/data/maps/index.kml'; msg.kind='kml'; return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 180,
+    "wires": [
+      [
+        "flow_mapkml_serve_index"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_serve_index",
+    "type": "function",
+    "z": "flow_mapkml",
+    "name": "Read file",
+    "func": "var fs = global.get('fs');\nif (msg.statusCode && Number(msg.statusCode) >= 400) return msg;\nvar file = msg.file;\nvar type = msg.kind || 'kml';\ntry {\n  if (!fs.existsSync(file)) {\n    msg.statusCode = 404;\n    msg.headers = { 'Content-Type': 'text/plain' };\n    msg.payload = 'not ready';\n    return msg;\n  }\n  msg.statusCode = 200;\n  msg.headers = { 'Content-Type': type === 'json' ? 'application/json' : 'application/vnd.google-earth.kml+xml' };\n  msg.payload = fs.readFileSync(file);\n  return msg;\n} catch (e) {\n  msg.statusCode = 500;\n  msg.payload = e.message;\n  return msg;\n}\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 180,
+    "wires": [
+      [
+        "flow_mapkml_out_index"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_out_index",
+    "type": "http response",
+    "z": "flow_mapkml",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 860,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "flow_mapkml_in_status",
+    "type": "http in",
+    "z": "flow_mapkml",
+    "name": "GET /maps/status",
+    "url": "/maps/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 170,
+    "y": 260,
+    "wires": [
+      [
+        "flow_mapkml_fn_status"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_fn_status",
+    "type": "function",
+    "z": "flow_mapkml",
+    "name": "Status file",
+    "func": "msg.file='/data/maps/status.json'; msg.kind='json'; return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 260,
+    "wires": [
+      [
+        "flow_mapkml_serve_status"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_serve_status",
+    "type": "function",
+    "z": "flow_mapkml",
+    "name": "Read file",
+    "func": "var fs = global.get('fs');\nif (msg.statusCode && Number(msg.statusCode) >= 400) return msg;\nvar file = msg.file;\nvar type = msg.kind || 'kml';\ntry {\n  if (!fs.existsSync(file)) {\n    msg.statusCode = 404;\n    msg.headers = { 'Content-Type': 'text/plain' };\n    msg.payload = 'not ready';\n    return msg;\n  }\n  msg.statusCode = 200;\n  msg.headers = { 'Content-Type': type === 'json' ? 'application/json' : 'application/vnd.google-earth.kml+xml' };\n  msg.payload = fs.readFileSync(file);\n  return msg;\n} catch (e) {\n  msg.statusCode = 500;\n  msg.payload = e.message;\n  return msg;\n}\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 260,
+    "wires": [
+      [
+        "flow_mapkml_out_status"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_out_status",
+    "type": "http response",
+    "z": "flow_mapkml",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 860,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "flow_mapkml_in_layer",
+    "type": "http in",
+    "z": "flow_mapkml",
+    "name": "GET /maps/:slug.kml",
+    "url": "/maps/:slug.kml",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 340,
+    "wires": [
+      [
+        "flow_mapkml_fn_layer"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_fn_layer",
+    "type": "function",
+    "z": "flow_mapkml",
+    "name": "Layer file",
+    "func": "var slug=(msg.req&&msg.req.params&&msg.req.params.slug)||''; if(!/^[a-z0-9-]{1,80}$/.test(slug)){ msg.statusCode=400; msg.payload='bad layer'; return msg;} msg.file='/data/maps/layers/'+slug+'.kml'; msg.kind='kml'; return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 340,
+    "wires": [
+      [
+        "flow_mapkml_serve_layer"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_serve_layer",
+    "type": "function",
+    "z": "flow_mapkml",
+    "name": "Read file",
+    "func": "var fs = global.get('fs');\nif (msg.statusCode && Number(msg.statusCode) >= 400) return msg;\nvar file = msg.file;\nvar type = msg.kind || 'kml';\ntry {\n  if (!fs.existsSync(file)) {\n    msg.statusCode = 404;\n    msg.headers = { 'Content-Type': 'text/plain' };\n    msg.payload = 'not ready';\n    return msg;\n  }\n  msg.statusCode = 200;\n  msg.headers = { 'Content-Type': type === 'json' ? 'application/json' : 'application/vnd.google-earth.kml+xml' };\n  msg.payload = fs.readFileSync(file);\n  return msg;\n} catch (e) {\n  msg.statusCode = 500;\n  msg.payload = e.message;\n  return msg;\n}\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 340,
+    "wires": [
+      [
+        "flow_mapkml_out_layer"
+      ]
+    ]
+  },
+  {
+    "id": "flow_mapkml_out_layer",
+    "type": "http response",
+    "z": "flow_mapkml",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 860,
+    "y": 340,
+    "wires": []
+  }
+]

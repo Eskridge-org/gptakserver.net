@@ -1,0 +1,146 @@
+[
+  {
+    "id": "flow_rivers",
+    "type": "tab",
+    "label": "River Height (GP 60mi)",
+    "disabled": false,
+    "info": "USGS stream gage height within 60 mi of Grants Pass, OR \u2192 TAK RIVERS channel.\nParameter 00065 (gage height, ft). Pin color follows NWPS flood stage.\nLOW/MED/HIGH on the label compares today's flow to the USGS 25th-75th percentile.\nGranted to every operator.\nStatus: https://nodered.gptakserver.net/rivers/status"
+  },
+  {
+    "id": "flow_rivers_inj_poll",
+    "type": "inject",
+    "z": "flow_rivers",
+    "name": "Poll every 15 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "900",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "20",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 100,
+    "wires": [
+      [
+        "flow_rivers_fn_engine"
+      ]
+    ]
+  },
+  {
+    "id": "flow_rivers_fn_engine",
+    "type": "function",
+    "z": "flow_rivers",
+    "name": "Fetch USGS + NWPS",
+    "func": "var CFG = {\n  centerLat: 42.4391,\n  centerLon: -123.3273,\n  radiusMi: 60,\n  staleSec: 10800,\n  maxAgeHours: 24,\n  oldHours: 6,\n  configName: 'River height \u2014 Grants Pass 60mi',\n  iconsetpath: '6d781afb-89a6-4c07-b2b9-a89748b6a38f/Landmarks/hydro.png',\n  groups: ['RIVERS'],\n  ua: 'GPTAK-rivers/1.0 (+https://gptakserver.net)',\n  usgsUrl: null\n};\n\nvar WORD = {\n  RIVER: '',\n  CREEK: 'Cr',\n  FORK: 'Fk',\n  NORTH: 'N',\n  SOUTH: 'S',\n  EAST: 'E',\n  WEST: 'W',\n  MIDDLE: 'M',\n  LITTLE: 'Ltl',\n  NEAR: 'nr',\n  ABOVE: 'abv',\n  BELOW: 'blw',\n  ABV: 'abv',\n  BLW: 'blw',\n  NR: 'nr',\n  AT: '@',\n  CK: 'Cr',\n  BR: 'Br',\n  RD: 'Rd',\n  HWY: 'Hwy'\n};\n\nfunction haversineMi(lat1, lon1, lat2, lon2) {\n  var R = 3958.7613;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)\n    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)\n    * Math.sin(dLon / 2) * Math.sin(dLon / 2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\n\nfunction bbox() {\n  var dLat = CFG.radiusMi / 69.0;\n  var dLon = CFG.radiusMi / (69.0 * Math.cos(CFG.centerLat * Math.PI / 180));\n  return {\n    west: CFG.centerLon - dLon,\n    south: CFG.centerLat - dLat,\n    east: CFG.centerLon + dLon,\n    north: CFG.centerLat + dLat\n  };\n}\n\nfunction usgsUrl() {\n  var b = bbox();\n  function n(x) { return x.toFixed(4); }\n  return 'https://waterservices.usgs.gov/nwis/iv/?format=json'\n    + '&bBox=' + n(b.west) + ',' + n(b.south) + ',' + n(b.east) + ',' + n(b.north)\n    + '&parameterCd=00065,00060&siteStatus=active&siteType=ST&period=P1D';\n}\n\nfunction nwpsUrl() {\n  var b = bbox();\n  function n(x) { return x.toFixed(4); }\n  return 'https://api.water.noaa.gov/nwps/v1/gauges?srid=EPSG_4326'\n    + '&bbox.xmin=' + n(b.west) + '&bbox.ymin=' + n(b.south)\n    + '&bbox.xmax=' + n(b.east) + '&bbox.ymax=' + n(b.north);\n}\n\nfunction hexArgb(hex, a) {\n  var h = String(hex || '#1A7FBF').replace('#', '');\n  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];\n  var r = parseInt(h.substr(0, 2), 16);\n  var g = parseInt(h.substr(2, 2), 16);\n  var b = parseInt(h.substr(4, 2), 16);\n  var ai = Math.round((a !== undefined ? a : 1) * 255);\n  return ((ai << 24) | (r << 16) | (g << 8) | b);\n}\n\nfunction httpGet(url, timeoutMs) {\n  var timeout = timeoutMs || 25000;\n  return new Promise(function(resolve, reject) {\n    try {\n      var u = new URL(url);\n      var mod = u.protocol === 'http:' ? http : https;\n      var req = mod.request({\n        hostname: u.hostname,\n        port: u.port || (u.protocol === 'http:' ? 80 : 443),\n        path: u.pathname + u.search,\n        method: 'GET',\n        headers: {\n          'User-Agent': CFG.ua,\n          'Accept': 'application/json,text/plain,*/*',\n          'Accept-Encoding': 'identity'\n        },\n        timeout: timeout\n      }, function(res) {\n        var chunks = [];\n        res.on('data', function(c) { chunks.push(c); });\n        res.on('end', function() {\n          var buf = Buffer.concat(chunks);\n          var text = buf.toString('utf8');\n          if (res.statusCode < 200 || res.statusCode >= 300) {\n            return reject(new Error('HTTP ' + res.statusCode + ' ' + u.hostname));\n          }\n          var json = null;\n          try { json = JSON.parse(text); } catch (_e) {}\n          resolve({ status: res.statusCode, json: json, text: text });\n        });\n      });\n      req.on('error', reject);\n      req.on('timeout', function() { req.destroy(new Error('timeout ' + u.hostname)); });\n      req.end();\n    } catch (e) { reject(e); }\n  });\n}\n\nfunction latestValue(series) {\n  var blocks = series && series.values || [];\n  var best = null;\n  for (var i = 0; i < blocks.length; i++) {\n    var vals = (blocks[i] && blocks[i].value) || [];\n    for (var j = 0; j < vals.length; j++) {\n      var v = vals[j];\n      if (!v || v.value == null || v.value === '') continue;\n      var num = Number(v.value);\n      if (!isFinite(num) || num <= -999999) continue;\n      var t = Date.parse(v.dateTime || '') || 0;\n      if (!best || t >= best.t) {\n        best = {\n          t: t,\n          value: num,\n          dateTime: v.dateTime || '',\n          qualifiers: v.qualifiers || []\n        };\n      }\n    }\n  }\n  return best;\n}\n\nfunction paramCode(series) {\n  var codes = (((series || {}).variable || {}).variableCode) || [];\n  for (var i = 0; i < codes.length; i++) {\n    if (codes[i] && codes[i].value) return String(codes[i].value);\n  }\n  var name = String(series && series.name || '');\n  var m = name.match(/:(\\d{5}):/);\n  return m ? m[1] : '';\n}\n\nfunction shortSite(name) {\n  var s = String(name || '')\n    .replace(/,/g, ' ')\n    .replace(/\\./g, ' ')\n    .replace(/\\s+[A-Z]{2}\\s*$/g, '')\n    .replace(/\\s+/g, ' ')\n    .trim();\n  var words = s.split(' ').filter(Boolean).map(function(w) {\n    var u = w.toUpperCase();\n    if (Object.prototype.hasOwnProperty.call(WORD, u)) return WORD[u];\n    if (/^(MF|NF|SF|EF|WF)$/.test(u)) return u;\n    if (u.length === 1) return u;\n    return u.charAt(0) + u.slice(1).toLowerCase();\n  }).filter(function(w) { return w !== ''; });\n  return words.join(' ').replace(/\\s+/g, ' ').trim();\n}\n\nfunction fmtHt(n) {\n  var s = (Math.round(Number(n) * 100) / 100).toFixed(2);\n  s = s.replace(/0$/, '').replace(/\\.0$/, '');\n  return s;\n}\n\nfunction fmtFlow(cfs) {\n  if (cfs == null || !isFinite(cfs)) return '';\n  var n = Math.round(cfs);\n  return String(n) + ' cfs';\n}\n\nfunction floodMeta(cat) {\n  var c = String(cat || '').toLowerCase();\n  if (c === 'major') return { label: 'major flood', prefix: 'MAJ', color: '#7B1E1E' };\n  if (c === 'moderate') return { label: 'moderate flood', prefix: 'MOD', color: '#C0392B' };\n  if (c === 'minor') return { label: 'minor flood', prefix: 'MIN', color: '#E67E22' };\n  if (c === 'action') return { label: 'action stage', prefix: 'ACT', color: '#F1C40F' };\n  if (c === 'no_flooding' || c === 'no flooding' || c === 'none') {\n    return { label: 'no flooding', prefix: '', color: '#1A7FBF' };\n  }\n  if (c === 'not_defined' || c === 'not defined' || !c) {\n    return { label: '', prefix: '', color: '#1A7FBF' };\n  }\n  return { label: c.replace(/_/g, ' '), prefix: '', color: '#1A7FBF' };\n}\n\nvar LEVEL_PREFIX = { low: 'LOW', medium: 'MED', high: 'HIGH' };\nvar MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\nfunction pacificDay(ms) {\n  try {\n    var parts = new Intl.DateTimeFormat('en-US', {\n      timeZone: 'America/Los_Angeles',\n      month: '2-digit',\n      day: '2-digit'\n    }).formatToParts(new Date(ms || Date.now()));\n    var month = 1;\n    var day = 1;\n    parts.forEach(function(p) {\n      if (p.type === 'month') month = Number(p.value);\n      if (p.type === 'day') day = Number(p.value);\n    });\n    return { month: month, day: day, key: month + '-' + day, label: MONTHS[month - 1] + ' ' + day };\n  } catch (_e) {\n    var d = new Date(ms || Date.now());\n    var month = d.getUTCMonth() + 1;\n    var day = d.getUTCDate();\n    return { month: month, day: day, key: month + '-' + day, label: MONTHS[month - 1] + ' ' + day };\n  }\n}\n\nfunction chunkIds(ids, size) {\n  var out = [];\n  for (var i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));\n  return out;\n}\n\nfunction numStat(v) {\n  if (v == null) return null;\n  var s = String(v).trim();\n  if (!s) return null;\n  var n = Number(s);\n  return isFinite(n) ? n : null;\n}\n\nfunction parseStats(text, month, day) {\n  var lines = String(text || '').split(/\\r?\\n/);\n  var idx = null;\n  var out = {};\n  for (var i = 0; i < lines.length; i++) {\n    var line = lines[i];\n    if (!line || line.charAt(0) === '#') continue;\n    var cols = line.split('\\t');\n    if (!idx) {\n      idx = {};\n      cols.forEach(function(h, n) { idx[h] = n; });\n      continue;\n    }\n    if (cols[0] !== 'USGS') continue;\n    if (Number(cols[idx.month_nu]) !== month || Number(cols[idx.day_nu]) !== day) continue;\n    var site = String(cols[idx.site_no] || '').trim();\n    var param = String(cols[idx.parameter_cd] || '').trim();\n    if (!site || !param) continue;\n    var next = {\n      p25: numStat(cols[idx.p25_va]),\n      p50: numStat(cols[idx.p50_va]),\n      p75: numStat(cols[idx.p75_va]),\n      count: numStat(cols[idx.count_nu]) || 0\n    };\n    if (!out[site]) out[site] = {};\n    var prev = out[site][param];\n    if (!prev || next.count >= prev.count) out[site][param] = next;\n  }\n  return out;\n}\n\nfunction bandLevel(value, band) {\n  if (value == null || !isFinite(value) || !band) return null;\n  if (band.p25 == null || band.p75 == null) return null;\n  if (value < band.p25) return 'low';\n  if (value > band.p75) return 'high';\n  return 'medium';\n}\n\nfunction classify(flowCfs, heightFt, bands) {\n  bands = bands || {};\n  var flowLevel = bandLevel(flowCfs, bands['00060']);\n  if (flowLevel) {\n    return { basis: 'flow', value: flowCfs, unit: 'cfs', band: bands['00060'], level: flowLevel };\n  }\n  var stageLevel = bandLevel(heightFt, bands['00065']);\n  if (stageLevel) {\n    return { basis: 'stage', value: heightFt, unit: 'ft', band: bands['00065'], level: stageLevel };\n  }\n  return null;\n}\n\nfunction fmtBand(n, unit) {\n  if (unit === 'ft') return fmtHt(n);\n  return String(Math.round(n));\n}\n\nfunction chartLine(info, day) {\n  var order = ['low', 'medium', 'high'];\n  var chart = order.map(function(k) {\n    var word = k === 'medium' ? 'med' : k;\n    return k === info.level ? ('[' + word.toUpperCase() + ']') : word;\n  }).join(' ');\n  var b = info.band;\n  var usual = fmtBand(b.p25, info.unit) + '-' + fmtBand(b.p75, info.unit) + ' ' + info.unit;\n  var med = b.p50 == null ? '' : (', median ' + fmtBand(b.p50, info.unit));\n  var val = info.basis === 'flow' ? fmtFlow(info.value) : (fmtHt(info.value) + ' ft');\n  var label = day && day.label ? day.label : 'today';\n  return info.basis + ' chart: ' + chart + ' - ' + val + ' for ' + label + ', usual ' + usual + med;\n}\n\nasync function loadPercentiles(ids, day) {\n  if (!ids.length) return { map: {}, error: null };\n  var cached = context.get('river_pct');\n  if (cached && cached.key === day.key && cached.map) {\n    return { map: cached.map, error: null };\n  }\n  var parts = chunkIds(ids, 10);\n  var map = {};\n  var errors = [];\n  await Promise.all(parts.map(function(part) {\n    var url = 'https://waterservices.usgs.gov/nwis/stat/?format=rdb'\n      + '&sites=' + part.join(',')\n      + '&parameterCd=00060,00065'\n      + '&statReportType=daily&statTypeCd=P25,P50,P75';\n    return httpGet(url, 40000).then(function(res) {\n      var text = res.text || '';\n      if (text.indexOf('p25_va') < 0) throw new Error('stats RDB missing');\n      var partMap = parseStats(text, day.month, day.day);\n      Object.keys(partMap).forEach(function(k) { map[k] = partMap[k]; });\n    }).catch(function(e) {\n      errors.push(String(e && e.message ? e.message : e));\n    });\n  }));\n  if (!errors.length) {\n    context.set('river_pct', { key: day.key, map: map, at: new Date().toISOString() });\n  } else if (cached && cached.map) {\n    Object.keys(cached.map).forEach(function(k) {\n      if (!map[k]) map[k] = cached.map[k];\n    });\n  }\n  return { map: map, error: errors.length ? errors.join('; ') : null };\n}\n\nfunction fitCall(prefix, ht, arrow, short) {\n  var head = (prefix ? prefix + ' ' : '') + ht + arrow;\n  var max = 64;\n  var name = String(short || '').replace(/\\s+/g, ' ').trim();\n  var label = name ? (head + ' ' + name) : head;\n  if (label.length > max) label = label.slice(0, max - 1) + '\u2026';\n  return label;\n}\n\nfunction parseUsgs(json) {\n  var series = (((json || {}).value || {}).timeSeries) || [];\n  var bySite = {};\n  for (var i = 0; i < series.length; i++) {\n    var ts = series[i] || {};\n    var info = ts.sourceInfo || {};\n    var codes = info.siteCode || [];\n    var code = '';\n    for (var c = 0; c < codes.length; c++) {\n      if (codes[c] && codes[c].value) { code = String(codes[c].value); break; }\n    }\n    if (!code) continue;\n    var loc = ((info.geoLocation || {}).geogLocation) || {};\n    var lat = Number(loc.latitude);\n    var lon = Number(loc.longitude);\n    if (!bySite[code]) {\n      bySite[code] = {\n        id: code,\n        name: String(info.siteName || code),\n        lat: lat,\n        lon: lon,\n        height: null,\n        flow: null\n      };\n    }\n    var latest = latestValue(ts);\n    if (!latest) continue;\n    var p = paramCode(ts);\n    if (p === '00065') {\n      var cur = bySite[code].height;\n      if (!cur || latest.t >= cur.t) bySite[code].height = latest;\n    } else if (p === '00060') {\n      var curf = bySite[code].flow;\n      if (!curf || latest.t >= curf.t) bySite[code].flow = latest;\n    }\n  }\n  return Object.keys(bySite).map(function(k) { return bySite[k]; });\n}\n\nfunction parseNwps(json) {\n  var gauges = (json && json.gauges) || [];\n  var out = [];\n  for (var i = 0; i < gauges.length; i++) {\n    var g = gauges[i] || {};\n    var lat = Number(g.latitude);\n    var lon = Number(g.longitude);\n    if (!isFinite(lat) || !isFinite(lon)) continue;\n    var obs = ((g.status || {}).observed) || {};\n    var flow = null;\n    var unit = String(obs.secondaryUnit || '').toLowerCase();\n    if (obs.secondary != null && isFinite(Number(obs.secondary))) {\n      if (unit === 'kcfs') flow = Number(obs.secondary) * 1000;\n      else if (unit === 'cfs') flow = Number(obs.secondary);\n    }\n    out.push({\n      lid: String(g.lid || ''),\n      name: String(g.name || ''),\n      lat: lat,\n      lon: lon,\n      flood: String(obs.floodCategory || ''),\n      flowCfs: flow\n    });\n  }\n  return out;\n}\n\nfunction matchNwps(site, gauges) {\n  var best = null;\n  var bestD = 0.4;\n  for (var i = 0; i < gauges.length; i++) {\n    var d = haversineMi(site.lat, site.lon, gauges[i].lat, gauges[i].lon);\n    if (d < bestD) {\n      best = gauges[i];\n      bestD = d;\n    }\n  }\n  return best;\n}\n\nfunction groupAttr() {\n  return CFG.groups.map(function(g) {\n    return { _attributes: { name: g, role: 'Team Member' } };\n  });\n}\n\nfunction emitGage(g) {\n  var now = new Date();\n  var nowIso = now.toISOString();\n  var staleIso = new Date(now.getTime() + CFG.staleSec * 1000).toISOString();\n  var flood = floodMeta(g.flood);\n  var color = g.old ? '#7F8C8D' : flood.color;\n  var argb = String(hexArgb(color, 1));\n  var detail = {\n    __group: groupAttr(),\n    contact: [{ _attributes: { callsign: g.callsign } }],\n    remarks: g.remarks,\n    usericon: [{ _attributes: { iconsetpath: CFG.iconsetpath } }],\n    color: [{ _attributes: { argb: argb } }],\n    labels_on: [{ _attributes: { value: 'true' } }],\n    strokeColor: [{ _attributes: { value: argb } }],\n    fillColor: [{ _attributes: { value: String(hexArgb(color, 0.35)) } }]\n  };\n  return {\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: g.uid, type: 'a-u-G', how: 'h-e',\n          time: nowIso, start: nowIso, stale: staleIso\n        },\n        point: {\n          _attributes: {\n            lat: String(g.lat), lon: String(g.lon),\n            hae: '9999999.0', ce: '9999999.0', le: '9999999.0'\n          }\n        },\n        detail: detail\n      }\n    },\n    topic: CFG.configName,\n    _config: { configName: CFG.configName },\n    _gageUid: g.uid\n  };\n}\n\nfunction staleMsg(uid) {\n  var now = new Date();\n  var iso = now.toISOString();\n  return {\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: uid, type: 'a-u-G', how: 'h-e',\n          time: iso, start: iso, stale: iso\n        },\n        point: { _attributes: { lat: '0', lon: '0', hae: '9999999.0', ce: '9999999.0', le: '9999999.0' } },\n        detail: {\n          __group: groupAttr(),\n          contact: [{ _attributes: { callsign: 'GAGE OFFLINE' } }],\n          remarks: 'River gage left the 60 mi set or stopped reporting'\n        }\n      }\n    },\n    topic: CFG.configName,\n    _config: { configName: CFG.configName }\n  };\n}\n\nfunction buildGage(site, nw, prevHt, bands, day) {\n  var lat = Number(site.lat);\n  var lon = Number(site.lon);\n  if (!(lat > -90 && lat < 90) || !(lon > -180 && lon < 180)) return null;\n  var dist = haversineMi(CFG.centerLat, CFG.centerLon, lat, lon);\n  if (dist > CFG.radiusMi) return null;\n  if (!site.height) return null;\n  var ageMs = Date.now() - (site.height.t || 0);\n  if (!site.height.t || ageMs > CFG.maxAgeHours * 3600 * 1000) return null;\n  var old = ageMs > CFG.oldHours * 3600 * 1000;\n  var ht = site.height.value;\n  var arrow = '';\n  if (prevHt != null && isFinite(prevHt)) {\n    var d = ht - prevHt;\n    if (d >= 0.05) arrow = '\u2191';\n    else if (d <= -0.05) arrow = '\u2193';\n  }\n  var flood = floodMeta(nw && nw.flood);\n  var flowCfs = null;\n  if (site.flow && isFinite(site.flow.value)) flowCfs = site.flow.value;\n  else if (nw && nw.flowCfs != null) flowCfs = nw.flowCfs;\n  var info = classify(flowCfs, ht, bands);\n  var short = shortSite(site.name);\n  var prefix = '';\n  if (!old) prefix = flood.prefix || (info && LEVEL_PREFIX[info.level]) || '';\n  var callsign = fitCall(prefix, fmtHt(ht) + 'ft', arrow, short);\n  var quals = (site.height.qualifiers || []).filter(function(q) {\n    return q && q !== 'P' && q !== 'A';\n  });\n  var bits = [\n    site.name,\n    fmtHt(ht) + ' ft gage height',\n    info ? chartLine(info, day) : fmtFlow(flowCfs),\n    flood.label,\n    old ? 'reading older than 6h' : '',\n    quals.length ? ('qualifier ' + quals.join(',')) : (site.height.qualifiers && site.height.qualifiers.indexOf('P') >= 0 ? 'provisional' : ''),\n    'read ' + (site.height.dateTime || ''),\n    dist.toFixed(1) + ' mi from Grants Pass',\n    'USGS ' + site.id,\n    'https://waterdata.usgs.gov/monitoring-location/' + site.id + '/',\n    (nw && nw.lid) ? ('https://water.noaa.gov/gauges/' + nw.lid) : ''\n  ].filter(Boolean);\n  return {\n    uid: 'USGS-' + site.id,\n    id: site.id,\n    name: site.name,\n    short: short,\n    callsign: callsign,\n    lat: lat,\n    lon: lon,\n    heightFt: ht,\n    flowCfs: flowCfs,\n    flood: flood.label || '',\n    level: info ? info.level : '',\n    levelBasis: info ? info.basis : '',\n    usualP25: info ? info.band.p25 : null,\n    usualP50: info ? info.band.p50 : null,\n    usualP75: info ? info.band.p75 : null,\n    distMi: Math.round(dist * 10) / 10,\n    readAt: site.height.dateTime || '',\n    old: old,\n    nwpsLid: nw && nw.lid || '',\n    remarks: bits.join(' | ')\n  };\n}\n\nasync function runPoll() {\n  var usgs;\n  try {\n    usgs = await httpGet(usgsUrl());\n  } catch (e) {\n    var msg = String(e && e.message ? e.message : e);\n    node.warn('Rivers GP60: USGS fetch failed: ' + msg);\n    node.status({ fill: 'red', shape: 'ring', text: 'USGS failed' });\n    global.set('river_stats', {\n      ok: false,\n      error: msg,\n      polledAt: new Date().toISOString(),\n      aoi: { lat: CFG.centerLat, lon: CFG.centerLon, radiusMi: CFG.radiusMi }\n    });\n    return;\n  }\n  if (!usgs.json) {\n    node.warn('Rivers GP60: USGS JSON missing');\n    node.status({ fill: 'red', shape: 'ring', text: 'USGS bad JSON' });\n    return;\n  }\n\n  var nwpsError = null;\n  var nwps = [];\n  try {\n    var nw = await httpGet(nwpsUrl());\n    nwps = parseNwps(nw.json);\n  } catch (e2) {\n    nwpsError = String(e2 && e2.message ? e2.message : e2);\n  }\n\n  var sites = parseUsgs(usgs.json);\n  var day = pacificDay(Date.now());\n  var statIds = [];\n  var statSeen = {};\n  for (var s = 0; s < sites.length; s++) {\n    var cand = sites[s];\n    if (!cand.height || !cand.height.t) continue;\n    if (Date.now() - cand.height.t > CFG.maxAgeHours * 3600 * 1000) continue;\n    if (haversineMi(CFG.centerLat, CFG.centerLon, Number(cand.lat), Number(cand.lon)) > CFG.radiusMi) continue;\n    if (statSeen[cand.id]) continue;\n    statSeen[cand.id] = true;\n    statIds.push(cand.id);\n  }\n  var pct = await loadPercentiles(statIds, day);\n  var statsMap = pct.map || {};\n  var statsError = pct.error;\n  var prevMap = context.get('river_heights') || {};\n  var live = [];\n  var seen = {};\n  for (var i = 0; i < sites.length; i++) {\n    var site = sites[i];\n    var match = matchNwps(site, nwps);\n    var prev = prevMap[site.id];\n    var gage = buildGage(site, match, prev == null ? null : Number(prev), statsMap[site.id], day);\n    if (!gage || seen[gage.uid]) continue;\n    seen[gage.uid] = true;\n    live.push(gage);\n  }\n\n  var prevUids = context.get('river_uids') || {};\n  var nowUids = {};\n  var nextHeights = {};\n  live.forEach(function(g) {\n    nowUids[g.uid] = true;\n    nextHeights[g.id] = g.heightFt;\n    node.send(emitGage(g));\n  });\n  Object.keys(prevUids).forEach(function(uid) {\n    if (!nowUids[uid]) node.send(staleMsg(uid));\n  });\n  context.set('river_uids', nowUids);\n  context.set('river_heights', nextHeights);\n\n  var summary = live.map(function(g) {\n    return {\n      id: g.id,\n      name: g.name,\n      callsign: g.callsign,\n      lat: g.lat,\n      lon: g.lon,\n      heightFt: g.heightFt,\n      flowCfs: g.flowCfs,\n      flood: g.flood,\n      level: g.level,\n      levelBasis: g.levelBasis,\n      usualP25: g.usualP25,\n      usualP50: g.usualP50,\n      usualP75: g.usualP75,\n      distMi: g.distMi,\n      readAt: g.readAt,\n      nwpsLid: g.nwpsLid\n    };\n  }).sort(function(a, b) { return a.distMi - b.distMi; });\n\n  var alertFlood = { 'action stage': 1, 'minor flood': 1, 'moderate flood': 1, 'major flood': 1 };\n  var floods = summary.filter(function(g) { return alertFlood[g.flood]; }).length;\n  var flowLevels = { low: 0, medium: 0, high: 0 };\n  summary.forEach(function(g) {\n    if (flowLevels[g.level] != null) flowLevels[g.level]++;\n  });\n  var st = {\n    ok: true,\n    polledAt: new Date().toISOString(),\n    aoi: { lat: CFG.centerLat, lon: CFG.centerLon, radiusMi: CFG.radiusMi },\n    streamed: live.length,\n    usgsSites: sites.length,\n    nwpsGauges: nwps.length,\n    nwpsError: nwpsError,\n    aboveAction: floods,\n    flowLevels: flowLevels,\n    percentileDay: day.label,\n    percentileError: statsError,\n    gages: summary,\n    source: 'https://waterservices.usgs.gov/nwis/iv/ parameter 00065; daily percentiles P25-P75'\n  };\n  global.set('river_stats', st);\n  var highNote = (flowLevels.low + flowLevels.medium + flowLevels.high) ? (', ' + flowLevels.high + ' high') : '';\n  node.status({\n    fill: floods ? 'yellow' : 'blue',\n    shape: 'dot',\n    text: live.length + ' gages in 60mi' + highNote\n  });\n  node.warn('Rivers GP60: streamed ' + live.length + ' (USGS sites ' + sites.length + ', NWPS ' + nwps.length\n    + ', high ' + flowLevels.high + (statsError ? ', stats ' + statsError : '') + ')');\n}\n\nrunPoll().catch(function(err) {\n  node.warn('River poll failed: ' + (err && err.message ? err.message : err));\n  node.status({ fill: 'red', shape: 'ring', text: 'poll failed' });\n});\nreturn null;\n",
+    "outputs": 1,
+    "timeout": "0",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+      {
+        "var": "https",
+        "module": "https"
+      },
+      {
+        "var": "http",
+        "module": "http"
+      }
+    ],
+    "x": 440,
+    "y": 100,
+    "wires": [
+      [
+        "flow_rivers_fn_cot"
+      ]
+    ]
+  },
+  {
+    "id": "flow_rivers_fn_cot",
+    "type": "function",
+    "z": "flow_rivers",
+    "name": "CoT JSON -> XML",
+    "func": "var e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = (e.point && e.point._attributes) || {};\nvar d = e.detail || {};\n\nfunction xmlAttr(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;')\n    .replace(/\"/g, '&quot;')\n    .replace(/</g, '&lt;');\n}\nfunction xmlText(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;');\n}\n\nfunction attrs(obj) {\n  if (!obj) return '';\n  var out = '';\n  Object.keys(obj).forEach(function(k) {\n    if (k.charAt(0) === '_') return;\n    out += ' ' + k + '=\"' + xmlAttr(obj[k]) + '\"';\n  });\n  return out;\n}\n\nfunction emitEl(name, node) {\n  if (node == null) return '';\n  if (typeof node === 'string' || typeof node === 'number') {\n    return '<' + name + '>' + xmlText(node) + '</' + name + '>';\n  }\n  if (Array.isArray(node)) {\n    return node.map(function(n) { return emitEl(name, n); }).join('');\n  }\n  var aa = node._attributes || {};\n  var text = node._text;\n  var keys = Object.keys(node).filter(function(k) { return k.charAt(0) !== '_'; });\n  if (!keys.length && text == null) {\n    return '<' + name + attrs(aa) + '/>';\n  }\n  var inner = text != null ? xmlText(text) : '';\n  keys.forEach(function(k) { inner += emitEl(k, node[k]); });\n  return '<' + name + attrs(aa) + '>' + inner + '</' + name + '>';\n}\n\nvar xml = '<event version=\"' + xmlAttr(a.version) + '\" uid=\"' + xmlAttr(a.uid) + '\" type=\"' + xmlAttr(a.type) + '\"'\n  + ' how=\"' + xmlAttr(a.how) + '\" time=\"' + xmlAttr(a.time) + '\" start=\"' + xmlAttr(a.start) + '\" stale=\"' + xmlAttr(a.stale) + '\">'\n  + '<point lat=\"' + xmlAttr(p.lat) + '\" lon=\"' + xmlAttr(p.lon) + '\" hae=\"' + xmlAttr(p.hae) + '\" ce=\"' + xmlAttr(p.ce) + '\" le=\"' + xmlAttr(p.le) + '\"/>'\n  + '<detail>';\n\nif (d.contact) xml += emitEl('contact', d.contact);\nif (d.__group) xml += emitEl('__group', d.__group);\nif (d.usericon) xml += emitEl('usericon', d.usericon);\nif (d.color) xml += emitEl('color', d.color);\nif (d.strokeColor) xml += emitEl('strokeColor', d.strokeColor);\nif (d.strokeWeight) xml += emitEl('strokeWeight', d.strokeWeight);\nif (d.fillColor) xml += emitEl('fillColor', d.fillColor);\nif (d.labels_on) xml += emitEl('labels_on', d.labels_on);\nif (d.precisionlocation) xml += emitEl('precisionlocation', d.precisionlocation);\nif (d.remarks != null) {\n  if (typeof d.remarks === 'object') xml += emitEl('remarks', d.remarks);\n  else xml += '<remarks>' + xmlText(d.remarks) + '</remarks>';\n}\nvar flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (flowName) xml += '<__nodered flow=\"' + xmlAttr(flowName) + '\"/>';\nxml += '</detail></event>\\n';\n\nmsg.payload = Buffer.from(xml, 'utf8');\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "0",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 710,
+    "y": 100,
+    "wires": [
+      [
+        "flow_rivers_tcp"
+      ]
+    ]
+  },
+  {
+    "id": "flow_rivers_tcp",
+    "type": "tcp out",
+    "z": "flow_rivers",
+    "name": "CoT \u2192 TAK :8089",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_rivers",
+    "x": 940,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "flow_rivers_hi_status",
+    "type": "http in",
+    "z": "flow_rivers",
+    "name": "GET /rivers/status",
+    "url": "/rivers/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 220,
+    "wires": [
+      [
+        "flow_rivers_fn_status"
+      ]
+    ]
+  },
+  {
+    "id": "flow_rivers_fn_status",
+    "type": "function",
+    "z": "flow_rivers",
+    "name": "Status JSON",
+    "func": "var st = global.get('river_stats') || { ok: false, streamed: 0 };\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };\nmsg.payload = Object.assign({ channel: 'RIVERS', everyone: true }, st);\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "0",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 220,
+    "wires": [
+      [
+        "flow_rivers_ho_status"
+      ]
+    ]
+  },
+  {
+    "id": "flow_rivers_ho_status",
+    "type": "http response",
+    "z": "flow_rivers",
+    "name": "HTTP 200",
+    "statusCode": "",
+    "headers": {},
+    "x": 680,
+    "y": 220,
+    "wires": []
+  }
+]

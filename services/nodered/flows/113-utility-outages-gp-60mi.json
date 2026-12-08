@@ -1,0 +1,167 @@
+[
+  {
+    "id": "flow_outages",
+    "type": "tab",
+    "label": "Utility Outages (GP 60mi)",
+    "disabled": false,
+    "info": "Live utility outages within 60 mi of Grants Pass, OR \u2192 TAK OUTAGES channel.\nAvista (KUBRA StormCenter) + Pacific Power. Granted to every operator.\nStatus: https://nodered.gptakserver.net/outages/status"
+  },
+  {
+    "id": "flow_outages_inj_poll",
+    "type": "inject",
+    "z": "flow_outages",
+    "name": "Poll every 2 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "120",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "8",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 100,
+    "wires": [
+      [
+        "flow_outages_fn_engine"
+      ]
+    ]
+  },
+  {
+    "id": "flow_outages_fn_engine",
+    "type": "function",
+    "z": "flow_outages",
+    "name": "Fetch Avista + Pacific Power",
+    "func": "var CFG = {\n  centerLat: 42.4391,\n  centerLon: -123.3273,\n  radiusMi: 60,\n  staleSec: 600,\n  configName: 'Utility Outages \u2014 Grants Pass 60mi',\n  iconsetpath: '6d781afb-89a6-4c07-b2b9-a89748b6a38f/Service/emergency.png',\n  groups: ['OUTAGES'],\n  ua: 'GPTAK-outages/1.0 (+https://gptakserver.net)',\n  avista: {\n    instanceId: 'b9478e86-d9d9-45b2-9579-b2639f77f3fe',\n    viewId: '00763684-dd19-4651-b33f-51aa17a491a6',\n    mapUrl: 'https://outagemap.myavista.com/external/default.html'\n  },\n  pacificPower: {\n    urls: [\n      'https://www.pacificpower.net/etc/pcorp/datafiles/outagemap/mapOR.json',\n      'https://www.pacificpower.net/etc/pcorp/datafiles/outagemap/mapCA.json'\n    ]\n  }\n};\n\nfunction haversineMi(lat1, lon1, lat2, lon2) {\n  var R = 3958.7613;\n  var dLat = (lat2 - lat1) * Math.PI / 180;\n  var dLon = (lon2 - lon1) * Math.PI / 180;\n  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)\n    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)\n    * Math.sin(dLon / 2) * Math.sin(dLon / 2);\n  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));\n}\n\nfunction tileXY(lat, lon, z) {\n  var n = Math.pow(2, z);\n  var x = Math.floor((lon + 180) / 360 * n);\n  var latRad = lat * Math.PI / 180;\n  var y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n);\n  return { x: x, y: y };\n}\n\nfunction quadkey(x, y, z) {\n  var q = '';\n  for (var i = z; i > 0; i--) {\n    var d = 0;\n    var mask = 1 << (i - 1);\n    if ((x & mask) !== 0) d += 1;\n    if ((y & mask) !== 0) d += 2;\n    q += String(d);\n  }\n  return q;\n}\n\nfunction gpQuadkeys(z) {\n  var dLat = CFG.radiusMi / 69.0;\n  var dLon = CFG.radiusMi / (69.0 * Math.cos(CFG.centerLat * Math.PI / 180));\n  var south = CFG.centerLat - dLat;\n  var north = CFG.centerLat + dLat;\n  var west = CFG.centerLon - dLon;\n  var east = CFG.centerLon + dLon;\n  var a = tileXY(south, west, z);\n  var b = tileXY(north, east, z);\n  var x0 = Math.min(a.x, b.x);\n  var x1 = Math.max(a.x, b.x);\n  var y0 = Math.min(a.y, b.y);\n  var y1 = Math.max(a.y, b.y);\n  var out = [];\n  for (var y = y0; y <= y1; y++) {\n    for (var x = x0; x <= x1; x++) out.push(quadkey(x, y, z));\n  }\n  return out;\n}\n\nfunction decodePolyline(str) {\n  var index = 0, lat = 0, lng = 0, coords = [];\n  if (!str) return coords;\n  while (index < str.length) {\n    var b, shift = 0, result = 0;\n    do {\n      b = str.charCodeAt(index++) - 63;\n      result |= (b & 0x1f) << shift;\n      shift += 5;\n    } while (b >= 0x20);\n    lat += (result & 1) ? ~(result >> 1) : (result >> 1);\n    shift = 0; result = 0;\n    do {\n      b = str.charCodeAt(index++) - 63;\n      result |= (b & 0x1f) << shift;\n      shift += 5;\n    } while (b >= 0x20);\n    lng += (result & 1) ? ~(result >> 1) : (result >> 1);\n    coords.push([lng / 1e5, lat / 1e5]);\n  }\n  return coords;\n}\n\nfunction centroid(coords) {\n  if (!coords || !coords.length) return null;\n  var sx = 0, sy = 0;\n  for (var i = 0; i < coords.length; i++) {\n    sx += coords[i][0];\n    sy += coords[i][1];\n  }\n  return { lon: sx / coords.length, lat: sy / coords.length };\n}\n\nfunction hexArgb(hex, a) {\n  var h = String(hex || '#FF6600').replace('#', '');\n  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];\n  var r = parseInt(h.substr(0, 2), 16);\n  var g = parseInt(h.substr(2, 2), 16);\n  var b = parseInt(h.substr(4, 2), 16);\n  var ai = Math.round((a !== undefined ? a : 1) * 255);\n  return ((ai << 24) | (r << 16) | (g << 8) | b);\n}\n\nfunction httpGet(url) {\n  return new Promise(function(resolve, reject) {\n    try {\n      var u = new URL(url);\n      var mod = u.protocol === 'http:' ? http : https;\n      var req = mod.request({\n        hostname: u.hostname,\n        port: u.port || (u.protocol === 'http:' ? 80 : 443),\n        path: u.pathname + u.search,\n        method: 'GET',\n        headers: {\n          'User-Agent': CFG.ua,\n          'Accept': 'application/json,text/plain,*/*',\n          'Accept-Encoding': 'identity'\n        },\n        timeout: 20000\n      }, function(res) {\n        var chunks = [];\n        res.on('data', function(c) { chunks.push(c); });\n        res.on('end', function() {\n          var buf = Buffer.concat(chunks);\n          var enc = String(res.headers['content-encoding'] || '');\n          if (enc.indexOf('gzip') >= 0) {\n            try { buf = zlib.gunzipSync(buf); } catch (_e) {}\n          }\n          var text = buf.toString('utf8');\n          if (res.statusCode === 404) return resolve({ status: 404, json: null, text: text });\n          if (res.statusCode < 200 || res.statusCode >= 300) {\n            return reject(new Error('HTTP ' + res.statusCode + ' ' + url));\n          }\n          var json = null;\n          try { json = JSON.parse(text); } catch (_e2) {}\n          resolve({ status: res.statusCode, json: json, text: text });\n        });\n      });\n      req.on('error', reject);\n      req.on('timeout', function() { req.destroy(new Error('timeout ' + url)); });\n      req.end();\n    } catch (e) { reject(e); }\n  });\n}\n\nfunction valOf(v) {\n  if (v == null) return '';\n  if (typeof v === 'object') {\n    if (v.val != null) return v.val;\n    if (v['EN-US'] != null) return v['EN-US'];\n    if (v.en != null) return v.en;\n  }\n  return v;\n}\n\nfunction takTarget() {\n  var tak = global.get('tak_settings') || {};\n  var host = String(tak.serverUrl || '').replace(/^https?:\\/\\//i, '').replace(/\\/$/, '').trim()\n    || tak.takHost || 'host.docker.internal';\n  var port = Number(tak.streamingPort || tak.streamPort || 8089);\n  return { host: host, port: port };\n}\n\nfunction emitOutage(o) {\n  var lat = Number(o.lat);\n  var lon = Number(o.lon);\n  if (!(lat > -90 && lat < 90) || !(lon > -180 && lon < 180)) return;\n  var distMi = haversineMi(CFG.centerLat, CFG.centerLon, lat, lon);\n  if (distMi > CFG.radiusMi) return null;\n\n  var now = new Date();\n  var nowIso = now.toISOString();\n  var staleIso = new Date(now.getTime() + CFG.staleSec * 1000).toISOString();\n  var cust = Number(o.custOut || 0) || 0;\n  var cause = String(o.cause || 'Unknown');\n  var crew = String(o.crewStatus || '');\n  var etr = String(o.etr || '');\n  var src = String(o.source || '');\n  var zip = String(o.zip || '');\n  var planned = !!o.planned || /plan/i.test(String(o.icon || '')) || /plan/i.test(cause);\n  var psps = /psps|de-energ|wed|ess/i.test(String(o.icon || '') + ' ' + cause);\n  var color = psps ? '#BE281E' : (planned ? '#FDDA0D' : (cust >= 50 ? '#E77204' : '#FF8800'));\n  var kind = (o.ring && o.ring.length > 2) ? 'polygon' : 'point';\n  var cotType = kind === 'polygon' ? 'u-d-f' : 'a-u-G';\n  var callsign = (src === 'Avista' ? 'AVISTA' : 'PACPWR') + ' ' + cust + ' OUT';\n  if (cause && cause !== 'Unknown') callsign += ' \u2014 ' + cause;\n  if (callsign.length > 48) callsign = callsign.slice(0, 45) + '\u2026';\n\n  var remarks = [\n    src + ' outage',\n    cust + ' customer' + (cust === 1 ? '' : 's'),\n    cause ? ('cause ' + cause) : '',\n    crew ? ('crew ' + crew) : '',\n    etr ? ('ETR ' + etr) : '',\n    zip ? ('zip ' + zip) : '',\n    distMi.toFixed(1) + ' mi from Grants Pass'\n  ].filter(Boolean).join(' | ');\n\n  var groupAttr = CFG.groups.map(function(g) {\n    return { _attributes: { name: g, role: 'Team Member' } };\n  });\n  var detail = {\n    __group: groupAttr,\n    contact: [{ _attributes: { callsign: callsign } }],\n    remarks: remarks,\n    labels_on: [{ _attributes: { value: 'true' } }],\n    strokeColor: [{ _attributes: { value: String(hexArgb(color, 1)) } }],\n    strokeWeight: [{ _attributes: { value: kind === 'polygon' ? '2.0' : '1.0' } }],\n    fillColor: [{ _attributes: { value: String(hexArgb(color, 0.35)) } }]\n  };\n  if (kind === 'point') {\n    detail.usericon = [{ _attributes: { iconsetpath: CFG.iconsetpath } }];\n  } else {\n    var ring = o.ring;\n    var MAX = 200;\n    if (ring.length > MAX) {\n      var step = ring.length / MAX;\n      var simp = [];\n      for (var s = 0; s < MAX; s++) simp.push(ring[Math.floor(s * step)]);\n      if (ring[ring.length - 1]) simp.push(ring[ring.length - 1]);\n      ring = simp;\n    }\n    detail.link = ring.map(function(pt) {\n      return { _attributes: { point: pt[1] + ',' + pt[0] } };\n    });\n  }\n\n  var tgt = takTarget();\n  return {\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: o.uid, type: cotType, how: 'h-e',\n          time: nowIso, start: nowIso, stale: staleIso\n        },\n        point: {\n          _attributes: {\n            lat: String(lat), lon: String(lon),\n            hae: '9999999.0', ce: '9999999.0', le: '9999999.0'\n          }\n        },\n        detail: detail\n      }\n    },\n    host: tgt.host,\n    port: tgt.port,\n    topic: CFG.configName,\n    _config: { configName: CFG.configName },\n    _outageUid: o.uid\n  };\n}\n\nfunction staleMsg(uid) {\n  var now = new Date();\n  var iso = now.toISOString();\n  var tgt = takTarget();\n  return {\n    payload: {\n      event: {\n        _attributes: {\n          version: '2.0', uid: uid, type: 'a-u-G', how: 'h-e',\n          time: iso, start: iso, stale: iso\n        },\n        point: { _attributes: { lat: '0', lon: '0', hae: '9999999.0', ce: '9999999.0', le: '9999999.0' } },\n        detail: {\n          __group: CFG.groups.map(function(g) {\n            return { _attributes: { name: g, role: 'Team Member' } };\n          }),\n          contact: [{ _attributes: { callsign: 'OUTAGE CLEARED' } }],\n          remarks: 'Outage restored / left AOI'\n        }\n      }\n    },\n    host: tgt.host,\n    port: tgt.port,\n    topic: CFG.configName,\n    _config: { configName: CFG.configName }\n  };\n}\n\nfunction parsePacific(json, stateTag) {\n  var out = [];\n  var list = (json && json.outages) || [];\n  for (var i = 0; i < list.length; i++) {\n    var o = list[i] || {};\n    var lat = Number(o.latitude);\n    var lon = Number(o.longitude);\n    if (!(lat && lon)) continue;\n    var uid = 'pp-out-' + lat.toFixed(4) + '-' + lon.toFixed(4) + '-' + String(o.zip || '').split(',')[0];\n    uid = uid.replace(/[^A-Za-z0-9._-]/g, '_');\n    out.push({\n      uid: uid,\n      lat: lat,\n      lon: lon,\n      custOut: Number(o.custOut || 0),\n      cause: o.cause || '',\n      crewStatus: o.crewStatus || '',\n      etr: o.etr || '',\n      zip: o.zip || '',\n      icon: o.icon || '',\n      planned: /plan/i.test(String(o.icon || '')),\n      source: 'Pacific Power ' + stateTag,\n      reported: o.reported || '',\n      lastUpd: json.last_upd || ''\n    });\n  }\n  return out;\n}\n\nfunction parseKubraFile(json) {\n  var out = [];\n  var list = (json && json.file_data) || [];\n  for (var i = 0; i < list.length; i++) {\n    var o = list[i] || {};\n    var desc = o.desc || o;\n    if (desc.cluster === true) continue;\n    var geom = o.geom || {};\n    var ring = null;\n    var lat = null, lon = null;\n    if (geom.a && geom.a.length) {\n      ring = decodePolyline(geom.a[0]);\n      var c = centroid(ring);\n      if (c) { lon = c.lon; lat = c.lat; }\n    } else if (geom.p && geom.p.length) {\n      var pts = decodePolyline(geom.p[0]);\n      if (pts.length) { lon = pts[0][0]; lat = pts[0][1]; }\n    }\n    if (desc.latitude != null && desc.longitude != null) {\n      lat = Number(desc.latitude);\n      lon = Number(desc.longitude);\n    }\n    if (lat == null || lon == null) continue;\n    var id = desc.id || o.id || (lat.toFixed(4) + '-' + lon.toFixed(4));\n    var uid = 'av-out-' + String(id).replace(/[^A-Za-z0-9._-]/g, '_');\n    out.push({\n      uid: uid,\n      lat: lat,\n      lon: lon,\n      ring: ring,\n      custOut: Number(valOf(desc.cust_a) || desc.custAffected || desc.n_out || 0),\n      cause: String(valOf(desc.cause) || ''),\n      crewStatus: String(valOf(desc.crew_status) || valOf(desc.crewStatus) || ''),\n      etr: String(valOf(desc.etr) || ''),\n      zip: String(valOf(desc.zip) || ''),\n      source: 'Avista',\n      cluster: !!desc.cluster\n    });\n  }\n  return out;\n}\n\nasync function fetchAvista() {\n  var stats = { systemOutages: 0, fetched: 0, inAoi: 0, bluesky: false, error: null };\n  var IID = CFG.avista.instanceId;\n  var VID = CFG.avista.viewId;\n  var stateRes = await httpGet(\n    'https://kubra.io/stormcenter/api/v1/stormcenters/' + IID + '/views/' + VID + '/currentState?preview=false'\n  );\n  var state = stateRes.json;\n  if (!state || !state.data) throw new Error('Avista currentState missing');\n  var gen = state.data.interval_generation_data;\n  var clusterTpl = state.data.cluster_interval_generation_data;\n  var sumRes = await httpGet('https://kubra.io/' + gen + '/public/summary-1/data.json');\n  var totals = ((((sumRes.json || {}).summaryFileData) || {}).totals) || [];\n  var totalOut = Number((totals[0] && totals[0].total_outages) || 0);\n  stats.systemOutages = totalOut;\n  if (totalOut <= 0) {\n    stats.bluesky = true;\n    return { items: [], stats: stats };\n  }\n  var depId = state.stormcenterDeploymentId;\n  var layerId = 'cluster-1';\n  try {\n    var cfgRes = await httpGet(\n      'https://kubra.io/stormcenter/api/v1/stormcenters/' + IID + '/views/' + VID + '/configuration/' + depId + '?preview=false'\n    );\n    var layers = ((((cfgRes.json || {}).config || {}).layers || {}).data || {}).interval_generation_data || [];\n    for (var i = 0; i < layers.length; i++) {\n      if (String(layers[i].type || '').indexOf('CLUSTER_LAYER') === 0) {\n        layerId = layers[i].id || layerId;\n        break;\n      }\n    }\n  } catch (_e) {}\n\n  var items = [];\n  var qks = gpQuadkeys(7);\n  for (var qi = 0; qi < qks.length; qi++) {\n    var qk = qks[qi];\n    var qkh = qk.slice(-3).split('').reverse().join('');\n    var path = String(clusterTpl).replace('{qkh}', qkh);\n    var url = 'https://kubra.io/' + path + '/public/' + layerId + '/' + qk + '.json';\n    try {\n      var tile = await httpGet(url);\n      if (tile.status === 404 || !tile.json) continue;\n      var parsed = parseKubraFile(tile.json);\n      stats.fetched += parsed.length;\n      items = items.concat(parsed);\n    } catch (_e2) {}\n  }\n  return { items: items, stats: stats };\n}\n\nasync function fetchPacific() {\n  var stats = { fetched: 0, error: null, lastUpd: '' };\n  var items = [];\n  var tags = ['OR', 'CA'];\n  for (var i = 0; i < CFG.pacificPower.urls.length; i++) {\n    try {\n      var res = await httpGet(CFG.pacificPower.urls[i]);\n      if (!res.json) continue;\n      var parsed = parsePacific(res.json, tags[i] || 'OR');\n      stats.fetched += parsed.length;\n      if (res.json.last_upd) stats.lastUpd = res.json.last_upd;\n      items = items.concat(parsed);\n    } catch (e) {\n      stats.error = String(e && e.message ? e.message : e);\n    }\n  }\n  return { items: items, stats: stats };\n}\n\nasync function runPoll() {\n  var av = { items: [], stats: { error: 'not run' } };\n  var pp = { items: [], stats: { error: 'not run' } };\n  try { av = await fetchAvista(); }\n  catch (e) { av = { items: [], stats: { error: String(e && e.message ? e.message : e) } }; }\n  try { pp = await fetchPacific(); }\n  catch (e) { pp = { items: [], stats: { error: String(e && e.message ? e.message : e) } }; }\n\n  var all = av.items.concat(pp.items);\n  var live = [];\n  var seen = {};\n  for (var i = 0; i < all.length; i++) {\n    var msg = emitOutage(all[i]);\n    if (!msg) continue;\n    if (seen[all[i].uid]) continue;\n    seen[all[i].uid] = true;\n    live.push(msg);\n  }\n\n  var prev = context.get('outage_uids') || {};\n  var nowUids = {};\n  live.forEach(function(m) { nowUids[m._outageUid] = true; });\n  Object.keys(prev).forEach(function(uid) {\n    if (!nowUids[uid]) node.send(staleMsg(uid));\n  });\n  context.set('outage_uids', nowUids);\n\n  live.forEach(function(m) { node.send(m); });\n\n  var avAoi = live.filter(function(m) { return String(m._outageUid).indexOf('av-out-') === 0; }).length;\n  var ppAoi = live.filter(function(m) { return String(m._outageUid).indexOf('pp-out-') === 0; }).length;\n  var st = {\n    ok: true,\n    polledAt: new Date().toISOString(),\n    aoi: { lat: CFG.centerLat, lon: CFG.centerLon, radiusMi: CFG.radiusMi },\n    streamed: live.length,\n    avista: Object.assign({}, av.stats, { inAoi: avAoi }),\n    pacificPower: Object.assign({}, pp.stats, { inAoi: ppAoi }),\n    sources: {\n      avistaMap: CFG.avista.mapUrl,\n      pacificPower: 'https://www.pacificpower.net/outages-safety.html'\n    }\n  };\n  global.set('outage_stats', st);\n  node.status({\n    fill: live.length ? 'red' : 'green',\n    shape: 'dot',\n    text: live.length + ' in 60mi (PP ' + ppAoi + ' / AV ' + avAoi + ')'\n  });\n  node.warn('Outages GP60: streamed ' + live.length + ' (Pacific Power ' + ppAoi + ', Avista ' + avAoi + ')');\n}\n\nrunPoll().catch(function(err) {\n  node.warn('Outage poll failed: ' + (err && err.message ? err.message : err));\n  node.status({ fill: 'red', shape: 'ring', text: 'poll failed' });\n});\nreturn null;\n",
+    "outputs": 1,
+    "timeout": "30000",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [
+      {
+        "var": "https",
+        "module": "https"
+      },
+      {
+        "var": "http",
+        "module": "http"
+      },
+      {
+        "var": "zlib",
+        "module": "zlib"
+      }
+    ],
+    "x": 430,
+    "y": 100,
+    "wires": [
+      [
+        "flow_outages_fn_cot"
+      ]
+    ]
+  },
+  {
+    "id": "flow_outages_fn_cot",
+    "type": "function",
+    "z": "flow_outages",
+    "name": "CoT JSON -> XML",
+    "func": "var e = msg.payload && msg.payload.event;\nif (!e || !e._attributes) return null;\nvar a = e._attributes;\nvar p = (e.point && e.point._attributes) || {};\nvar d = e.detail || {};\n\nfunction xmlAttr(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;')\n    .replace(/\"/g, '&quot;')\n    .replace(/</g, '&lt;');\n}\nfunction xmlText(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;');\n}\n\nfunction attrs(obj) {\n  if (!obj) return '';\n  var out = '';\n  Object.keys(obj).forEach(function(k) {\n    if (k.charAt(0) === '_') return;\n    out += ' ' + k + '=\"' + xmlAttr(obj[k]) + '\"';\n  });\n  return out;\n}\n\nfunction emitEl(name, node) {\n  if (node == null) return '';\n  if (typeof node === 'string' || typeof node === 'number') {\n    return '<' + name + '>' + xmlText(node) + '</' + name + '>';\n  }\n  if (Array.isArray(node)) {\n    return node.map(function(n) { return emitEl(name, n); }).join('');\n  }\n  var aa = node._attributes || {};\n  var text = node._text;\n  var keys = Object.keys(node).filter(function(k) { return k.charAt(0) !== '_'; });\n  if (!keys.length && text == null) {\n    return '<' + name + attrs(aa) + '/>';\n  }\n  var inner = text != null ? xmlText(text) : '';\n  keys.forEach(function(k) { inner += emitEl(k, node[k]); });\n  return '<' + name + attrs(aa) + '>' + inner + '</' + name + '>';\n}\n\nvar xml = '<event version=\"' + xmlAttr(a.version) + '\" uid=\"' + xmlAttr(a.uid) + '\" type=\"' + xmlAttr(a.type) + '\"'\n  + ' how=\"' + xmlAttr(a.how) + '\" time=\"' + xmlAttr(a.time) + '\" start=\"' + xmlAttr(a.start) + '\" stale=\"' + xmlAttr(a.stale) + '\">'\n  + '<point lat=\"' + xmlAttr(p.lat) + '\" lon=\"' + xmlAttr(p.lon) + '\" hae=\"' + xmlAttr(p.hae) + '\" ce=\"' + xmlAttr(p.ce) + '\" le=\"' + xmlAttr(p.le) + '\"/>'\n  + '<detail>';\n\nif (d.contact) xml += emitEl('contact', d.contact);\nif (d.__group) xml += emitEl('__group', d.__group);\nif (d.link) xml += emitEl('link', d.link);\nif (d.usericon) xml += emitEl('usericon', d.usericon);\nif (d.strokeColor) xml += emitEl('strokeColor', d.strokeColor);\nif (d.strokeWeight) xml += emitEl('strokeWeight', d.strokeWeight);\nif (d.fillColor) xml += emitEl('fillColor', d.fillColor);\nif (d.labels_on) xml += emitEl('labels_on', d.labels_on);\nif (d.precisionlocation) xml += emitEl('precisionlocation', d.precisionlocation);\nif (d.remarks != null) {\n  if (typeof d.remarks === 'object') xml += emitEl('remarks', d.remarks);\n  else xml += '<remarks>' + xmlText(d.remarks) + '</remarks>';\n}\nvar flowName = (msg._config && msg._config.configName) || msg.topic || '';\nif (flowName) xml += '<__nodered flow=\"' + xmlAttr(flowName) + '\"/>';\nxml += '</detail></event>\\n';\n\nmsg.payload = Buffer.from(xml, 'utf8');\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 700,
+    "y": 100,
+    "wires": [
+      [
+        "flow_outages_tcp"
+      ]
+    ]
+  },
+  {
+    "id": "flow_outages_tcp",
+    "type": "tcp out",
+    "z": "flow_outages",
+    "name": "CoT \u2192 TAK :8089",
+    "host": "host.docker.internal",
+    "port": "8089",
+    "beserver": "client",
+    "base64": false,
+    "end": false,
+    "tls": "tls_outages",
+    "x": 940,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "flow_outages_hi_status",
+    "type": "http in",
+    "z": "flow_outages",
+    "name": "GET /outages/status",
+    "url": "/outages/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 220,
+    "wires": [
+      [
+        "flow_outages_fn_status"
+      ]
+    ]
+  },
+  {
+    "id": "flow_outages_fn_status",
+    "type": "function",
+    "z": "flow_outages",
+    "name": "Status JSON",
+    "func": "var st = global.get('outage_stats') || { ok: false, streamed: 0 };\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };\nmsg.payload = Object.assign({ channel: 'OUTAGES', everyone: true }, st);\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 220,
+    "wires": [
+      [
+        "flow_outages_ho_status"
+      ]
+    ]
+  },
+  {
+    "id": "flow_outages_ho_status",
+    "type": "http response",
+    "z": "flow_outages",
+    "name": "HTTP 200",
+    "statusCode": "",
+    "headers": {},
+    "x": 680,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "flow_outages_debug",
+    "type": "debug",
+    "z": "flow_outages",
+    "name": "Outage poll",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "topic",
+    "statusType": "auto",
+    "x": 700,
+    "y": 40,
+    "wires": []
+  }
+]
