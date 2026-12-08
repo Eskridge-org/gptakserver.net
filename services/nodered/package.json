@@ -1,0 +1,10 @@
+{
+    "name": "node-red-project",
+    "description": "A Node-RED Project",
+    "version": "0.0.1",
+    "private": true,
+    "dependencies": {
+        "mqtt": "^5.15.2",
+        "ws": "^8.21.0"
+    }
+}
